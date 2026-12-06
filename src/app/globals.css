@@ -1,72 +1,109 @@
 @import "tailwindcss";
 
 /*
- * ACH design tokens: PROVISIONAL.
- * Direction: workwear-luxury monochrome, taken from the minted-coin logo.
- * Ink and bone carry the UI; pewter is for hairlines and secondary text.
- * Green is deliberately absent from the chrome: it lives in the product
- * prints, so the products are the only colour on the page.
- * Fonts and final values are locked after the inspiration review.
+ * ACH: "Desert Patina".
+ * The coin is silver, and silver ages to verdigris. The print is cactus, and
+ * cactus lives in sand. So: patina black for brand moments, warm sand for
+ * shopping, oxidised silver for the coin, verdigris as the one accent.
+ * The garments stay the brightest thing on every page.
  */
 
 @theme {
-  /* Colour */
-  --color-ink: #0b0b0a;
-  --color-ink-soft: #1c1c1a;
-  --color-bone: #f3f1ec;
-  --color-paper: #fbfaf7;
-  --color-pewter: #8b8a85;
-  --color-pewter-light: #c9c7c1;
-  --color-line: rgb(11 11 10 / 0.12);
-  --color-line-inverse: rgb(243 241 236 / 0.14);
+  /* Patina (dark) */
+  --color-ink: #0c1311;
+  --color-ink-2: #131d1a;
+  --color-ink-3: #1d2a26;
+  --color-mist: #9aa59e; /* muted text on ink: 7.3:1 */
 
-  /* Status: functional only, never decorative */
-  --color-success: #2f7a4b;
-  --color-danger: #b3261e;
-  --color-warning: #9a6b00;
+  /* Sand (light) */
+  --color-sand: #f7f2e9; /* page */
+  --color-sand-2: #efe7d9; /* product panels */
+  --color-sand-3: #e2d6c2; /* strong lines, hover fills */
+  --color-stone: #5b625c; /* muted text on sand: 5.6:1 */
+
+  /* Metal + accent */
+  --color-silver: #c7ccc8;
+  --color-verdigris: #7fb09a; /* accent on ink */
+  --color-verdigris-deep: #2f5d4e; /* accent on sand: 6.6:1 */
+
+  /* Status (meaning only) */
+  --color-danger: #a3271f;
+  --color-success: #2f5d4e;
 
   /* Type */
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-instrument), ui-serif, Georgia, serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --tracking-eyebrow: 0.22em;
-
-  /* Shape: near-square, like cut fabric and stamped metal */
-  --radius-xs: 2px;
-  --radius-sm: 4px;
 
   /* Motion */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
-  --duration-fast: 160ms;
-  --duration-base: 280ms;
-  --duration-slow: 560ms;
+
+  --animate-sheen: sheen 6s var(--ease-out-expo) infinite 1.2s;
+  --animate-pin-ping: pin-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  @keyframes pin-ping {
+    0% { transform: scale(1); opacity: 0.7; }
+    70%, 100% { transform: scale(2.1); opacity: 0; }
+  }
+  @keyframes sheen {
+    0%, 55% { transform: translateX(-130%) skewX(-12deg); }
+    85%, 100% { transform: translateX(130%) skewX(-12deg); }
+  }
 }
 
-:root {
-  color-scheme: light;
+@layer base {
+  :root { color-scheme: light; }
+
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 88px; }
+
+  body {
+    background: var(--color-sand);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection { background: var(--color-ink); color: var(--color-sand); }
+
+  :focus-visible {
+    outline: 1.5px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  button:not(:disabled), [role="button"] { cursor: pointer; }
 }
 
-body {
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-  text-rendering: optimizeLegibility;
+@utility container-page {
+  width: 100%;
+  max-width: 1520px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 4.5vw, 64px);
 }
 
-::selection {
-  background: var(--color-ink);
-  color: var(--color-bone);
+/* Small uppercase mono label used across the store */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
 }
 
-:focus-visible {
-  outline: 1.5px solid var(--color-ink);
-  outline-offset: 3px;
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+}
+
+/* Film grain for dark brand surfaces */
+@utility grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
