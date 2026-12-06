@@ -1,26 +1,75 @@
 @import "tailwindcss";
 
+/*
+ * ACH design tokens: PROVISIONAL.
+ * Direction: workwear-luxury monochrome, taken from the minted-coin logo.
+ * Ink and bone carry the UI; pewter is for hairlines and secondary text.
+ * Green is deliberately absent from the chrome: it lives in the product
+ * prints, so the products are the only colour on the page.
+ * Fonts and final values are locked after the inspiration review.
+ */
+
+@theme {
+  /* Colour */
+  --color-ink: #0b0b0a;
+  --color-ink-soft: #1c1c1a;
+  --color-bone: #f3f1ec;
+  --color-paper: #fbfaf7;
+  --color-pewter: #8b8a85;
+  --color-pewter-light: #c9c7c1;
+  --color-line: rgb(11 11 10 / 0.12);
+  --color-line-inverse: rgb(243 241 236 / 0.14);
+
+  /* Status: functional only, never decorative */
+  --color-success: #2f7a4b;
+  --color-danger: #b3261e;
+  --color-warning: #9a6b00;
+
+  /* Type */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --tracking-eyebrow: 0.22em;
+
+  /* Shape: near-square, like cut fabric and stamped metal */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+
+  /* Motion */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+  --duration-fast: 160ms;
+  --duration-base: 280ms;
+  --duration-slow: 560ms;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--color-ink);
+  color: var(--color-bone);
+}
+
+:focus-visible {
+  outline: 1.5px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
