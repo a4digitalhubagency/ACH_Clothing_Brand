@@ -1,0 +1,14 @@
+// ACH data model. Models are added in the schema step.
+// Conventions:
+//   - Money is stored as Int in minor units (kobo / cents) alongside a currency
+//     code. Convert to Bachs' decimal strings only at the payment boundary.
+//   - Ids are cuid strings. Order codes are a separate human-facing field.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
