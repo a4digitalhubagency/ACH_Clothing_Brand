@@ -1,8 +1,12 @@
-// ACH data model. Models are added in the schema step.
+// ACH data model.
 // Conventions:
 //   - Money is stored as Int in minor units (kobo / cents) alongside a currency
 //     code. Convert to Bachs' decimal strings only at the payment boundary.
 //   - Ids are cuid strings. Order codes are a separate human-facing field.
+//   - Orders snapshot what was bought (name, size, price, image). Editing or
+//     deleting a product never rewrites an order.
+//   - CHECK constraints Prisma can't express (stock >= 0, positive amounts,
+//     pins inside 0..100) are added by hand in the first migration.
 
 generator client {
   provider = "prisma-client"
@@ -11,4 +15,441 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum Currency {
+  USD
+  NGN
+}
+
+// ---------------------------------------------------------------------------
+// Catalogue
+// ---------------------------------------------------------------------------
+
+enum ProductStatus {
+  DRAFT // admin only
+  ACTIVE // on the store
+  ARCHIVED // off the store, kept for old orders and links
+}
+
+enum Hanger {
+  SHOULDER
+  CLIP
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  slug     String    @unique
+  name     String
+  blurb    String    @default("")
+  position Int       @default(0)
+  products Product[]
+}
+
+model Product {
+  id           String        @id @default(cuid())
+  slug         String        @unique
+  name         String
+  tagline      String        @default("")
+  description  String        @default("")
+  status       ProductStatus @default(DRAFT)
+  colourName   String
+  colourSwatch String // hex, e.g. #6ad65c
+  hanger       Hanger        @default(SHOULDER)
+  /// Higher sells more. Drives "popular" sort until real sales data exists.
+  popularity   Int           @default(0)
+  /// Shown as "New" for a while after this date.
+  releasedAt   DateTime      @default(now())
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  prices     ProductPrice[]
+  images     ProductImage[]
+  variants   Variant[]
+  specs      ProductSpec[]
+  callouts   ProductCallout[]
+  lookPieces LookPiece[]
+
+  @@index([status, categoryId])
+}
+
+/// One price per currency. A product is only sellable in a currency it has a row for.
+model ProductPrice {
+  productId String
+  currency  Currency
+  amount    Int // minor units
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([productId, currency])
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  url       String
+  alt       String
+  view      String // FRONT / BACK / SIDE / DETAIL, free text for the switcher
+  position  Int     @default(0)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, position])
+}
+
+model ProductSpec {
+  id        String  @id @default(cuid())
+  productId String
+  label     String
+  value     String
+  position  Int     @default(0)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, position])
+}
+
+/// Numbered markers on the front flat (the "Field notes" drawing). x/y in %.
+model ProductCallout {
+  id        String  @id @default(cuid())
+  productId String
+  label     String
+  x         Float
+  y         Float
+  position  Int     @default(0)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, position])
+}
+
+/// A sellable size of a product.
+/// `stock` is what can still be sold: checkout decrements it atomically when it
+/// reserves (UPDATE ... SET stock = stock - n WHERE stock >= n), and the
+/// reservation sweep gives it back if payment never arrives.
+model Variant {
+  id        String  @id @default(cuid())
+  productId String
+  sku       String  @unique
+  size      String
+  position  Int     @default(0)
+  stock     Int     @default(0)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  reservations StockReservation[]
+  orderLines   OrderLine[]
+
+  @@unique([productId, size])
+}
+
+// ---------------------------------------------------------------------------
+// Looks (Shop the set)
+// ---------------------------------------------------------------------------
+
+model Look {
+  id        String      @id @default(cuid())
+  slug      String      @unique
+  title     String
+  /// Model photo. Without one, the stage composes the pieces' front flats.
+  imageUrl  String?
+  imageAlt  String?
+  position  Int         @default(0)
+  published Boolean     @default(false)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  pieces    LookPiece[]
+}
+
+/// A product in a look, with its pin (on the photo or stage) and its frame on
+/// the composed stage. All values are percentages of the stage.
+model LookPiece {
+  lookId     String
+  productId  String
+  position   Int     @default(0)
+  pinX       Float
+  pinY       Float
+  frameLeft  Float
+  frameTop   Float
+  frameWidth Float
+  frameZ     Int     @default(1)
+  look       Look    @relation(fields: [lookId], references: [id], onDelete: Cascade)
+  product    Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@id([lookId, productId])
+  @@index([productId])
+}
+
+// ---------------------------------------------------------------------------
+// Customers
+// Auth tables are added with the accounts step; User is the anchor they attach to.
+// ---------------------------------------------------------------------------
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+model User {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  name      String?
+  role      Role      @default(CUSTOMER)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  addresses Address[]
+  orders    Order[]
+}
+
+model Address {
+  id          String   @id @default(cuid())
+  userId      String
+  firstName   String
+  lastName    String
+  line1       String
+  line2       String?
+  city        String
+  region      String
+  postalCode  String?
+  countryCode String // ISO 3166-1 alpha-2
+  phone       String
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Shipping
+// ---------------------------------------------------------------------------
+
+/// A group of countries priced together: Nigeria, US, Canada, Europe.
+model ShippingZone {
+  id        String         @id @default(cuid())
+  name      String         @unique
+  countries String[] // ISO alpha-2 codes
+  rates     ShippingRate[]
+}
+
+model ShippingRate {
+  id       String       @id @default(cuid())
+  zoneId   String
+  name     String // "Standard", "Express"
+  currency Currency
+  amount   Int // minor units
+  minDays  Int
+  maxDays  Int
+  active   Boolean      @default(true)
+  zone     ShippingZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+
+  @@unique([zoneId, name, currency])
+}
+
+// ---------------------------------------------------------------------------
+// Promotions
+// ---------------------------------------------------------------------------
+
+model PromoCode {
+  id             String    @id @default(cuid())
+  code           String    @unique // stored upper-case
+  percentOff     Int // 1..100
+  active         Boolean   @default(true)
+  startsAt       DateTime?
+  endsAt         DateTime?
+  maxRedemptions Int?
+  redemptions    Int       @default(0)
+  createdAt      DateTime  @default(now())
+  orders         Order[]
+}
+
+// ---------------------------------------------------------------------------
+// Orders and payments
+// ---------------------------------------------------------------------------
+
+enum OrderStatus {
+  PENDING_PAYMENT // stock reserved, waiting on the payment webhook
+  PAID
+  PROCESSING // being packed
+  SHIPPED
+  DELIVERED
+  CANCELLED // never paid (reservation expired) or cancelled before shipping
+  REFUNDED
+}
+
+model Order {
+  /// Internal id. Customers see `code`.
+  id     String      @id @default(cuid())
+  /// Human-facing, e.g. ACH-22-7K4QX. Used in emails and the confirmation URL.
+  code   String      @unique
+  status OrderStatus @default(PENDING_PAYMENT)
+
+  email  String
+  phone  String
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  currency      Currency
+  subtotal      Int
+  discount      Int      @default(0)
+  shippingTotal Int      @default(0)
+  total         Int
+
+  promoCodeId String?
+  promoCode   PromoCode? @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
+
+  // Shipping address, snapshotted.
+  shipFirstName   String
+  shipLastName    String
+  shipLine1       String
+  shipLine2       String?
+  shipCity        String
+  shipRegion      String
+  shipPostalCode  String?
+  shipCountryCode String
+  shippingMethod  String? // rate name at the time of order
+  trackingNumber  String?
+  trackingUrl     String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  paidAt    DateTime?
+
+  lines        OrderLine[]
+  payments     Payment[]
+  reservations StockReservation[]
+  events       OrderEvent[]
+
+  @@index([email])
+  @@index([status, createdAt])
+}
+
+/// What was bought, frozen at checkout.
+model OrderLine {
+  id         String   @id @default(cuid())
+  orderId    String
+  variantId  String?
+  sku        String
+  name       String
+  size       String
+  colour     String
+  imageUrl   String?
+  unitAmount Int
+  quantity   Int
+  lineTotal  Int
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant    Variant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+}
+
+/// Stock held for an unpaid order. The sweep cron releases expired ones
+/// (adds the quantity back to Variant.stock and stamps releasedAt); payment
+/// stamps convertedAt instead. Exactly one of the two ends a reservation.
+model StockReservation {
+  id          String    @id @default(cuid())
+  orderId     String
+  variantId   String
+  quantity    Int
+  expiresAt   DateTime
+  releasedAt  DateTime?
+  convertedAt DateTime?
+  createdAt   DateTime  @default(now())
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant     Variant   @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@index([orderId])
+}
+
+/// Timeline for the admin: paid, packed, shipped, emails sent, refunds.
+model OrderEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  type      String
+  note      String?
+  createdAt DateTime @default(now())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  EXPIRED
+}
+
+/// One attempt to pay for an order through a provider (a Bachs checkout session).
+model Payment {
+  id          String        @id @default(cuid())
+  orderId     String
+  provider    String // "bachs"
+  /// The provider's id for this attempt, e.g. the checkout session id.
+  providerRef String
+  status      PaymentStatus @default(PENDING)
+  currency    Currency
+  amount      Int
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  order       Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  refund      Refund?
+
+  @@unique([provider, providerRef])
+  @@index([orderId])
+}
+
+enum RefundStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+/// Bachs allows one refund per charge, so a payment has at most one refund
+/// (enforced by the unique paymentId).
+model Refund {
+  id          String       @id @default(cuid())
+  paymentId   String       @unique
+  providerRef String?
+  amount      Int
+  reason      String?
+  status      RefundStatus @default(PENDING)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  payment     Payment      @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+}
+
+/// Webhooks arrive at least once. Inserting the event id first and skipping on
+/// conflict makes handling idempotent.
+model WebhookEvent {
+  id          String    @id @default(cuid())
+  provider    String
+  eventId     String
+  type        String
+  payload     Json
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+  error       String?
+
+  @@unique([provider, eventId])
+}
+
+// ---------------------------------------------------------------------------
+// Marketing
+// ---------------------------------------------------------------------------
+
+model NewsletterSubscriber {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  createdAt      DateTime  @default(now())
+  unsubscribedAt DateTime?
+}
+
+model ContactMessage {
+  id        String    @id @default(cuid())
+  name      String
+  email     String
+  subject   String?
+  message   String
+  createdAt DateTime  @default(now())
+  handledAt DateTime?
 }
