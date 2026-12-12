@@ -1,104 +1,124 @@
 "use client";
 
-import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
-import Image from "next/image";
+import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { getImageProps } from "next/image";
+import Link from "next/link";
 import { useRef } from "react";
 
-import { ArrowRight, ButtonLink } from "@/components/ui/button";
-import { RevealWords } from "@/components/ui/reveal";
+import { campaign } from "./campaign";
 
+const EASE = [0.16, 1, 0.3, 1] as const;
+
+/**
+ * Full-bleed campaign hero. The photograph eases in from a slight zoom on
+ * load, then drifts and darkens as you scroll past it; the header sits over it
+ * in light type. Copy stays short and centred at the foot of the frame.
+ */
 export function Hero() {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30, mass: 0.4 });
+  const imageY = useTransform(scrollYProgress, [0, 1], ["0%", "18%"]);
+  const imageScale = useTransform(scrollYProgress, [0, 1], [1, 1.08]);
+  const veil = useTransform(scrollYProgress, [0, 0.8], [0, 0.55]);
+  const copyY = useTransform(scrollYProgress, [0, 1], [0, -60]);
+  const copyOpacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
 
-  // The coin turns on its vertical axis and drifts up as you scroll away.
-  const rotateY = useTransform(progress, [0, 1], [0, 160]);
-  const y = useTransform(progress, [0, 1], [0, -120]);
-  const shade = useTransform(progress, [0, 0.5, 1], [0, 0.35, 0.7]);
-  const copyY = useTransform(progress, [0, 1], [0, 80]);
-  const copyOpacity = useTransform(progress, [0, 0.7], [1, 0]);
+  const words = campaign.title.split(" ");
 
   return (
-    <section ref={ref} className="relative isolate flex min-h-[100svh] flex-col overflow-hidden bg-ink text-sand">
-      {/* Light: a verdigris glow behind the coin and a faint grain over everything */}
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_55%_at_72%_46%,rgb(127_176_154/0.16),transparent_70%),radial-gradient(40%_40%_at_20%_100%,rgb(199_204_200/0.06),transparent_70%)]" />
-      <div className="grain pointer-events-none absolute inset-0 -z-10 opacity-[0.08] mix-blend-overlay" />
-
-      <div className="container-page grid flex-1 items-center gap-8 pb-16 pt-24 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12 lg:pb-24">
-        <motion.div style={reduce ? undefined : { y: copyY, opacity: copyOpacity }} className="order-2 flex flex-col gap-7 lg:order-1 lg:gap-8">
-          <motion.p
-            className="eyebrow text-mist"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.2, duration: 1 }}
-          >
-            Drop 001 · The Cactus Issue
-          </motion.p>
-          <h1 className="display text-[clamp(64px,10.5vw,168px)] leading-[0.86]">
-            <RevealWords text="Anything" delay={0.15} />
-            <br />
-            <RevealWords text="can happen." delay={0.3} className="italic text-silver" />
-          </h1>
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.75, duration: 1, ease: [0.16, 1, 0.3, 1] }}
-            className="flex flex-col gap-8"
-          >
-            <p className="max-w-[420px] text-[17px] leading-relaxed text-mist">
-              Utility pieces built for the work and cut to be seen. Struck in small runs, like the coin they carry.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <ButtonLink href="/shop" variant="light" size="lg">
-                Shop the drop <ArrowRight />
-              </ButtonLink>
-              <ButtonLink href="/shop/clothing" variant="ghost-light" size="lg">
-                Explore the collection
-              </ButtonLink>
-            </div>
-          </motion.div>
+    <section ref={ref} aria-label="Campaign" className="relative isolate h-[100svh] min-h-[560px] overflow-hidden bg-ink text-sand">
+      {/* Photograph */}
+      <motion.div className="absolute inset-0 -z-10" style={reduce ? undefined : { y: imageY, scale: imageScale }}>
+        <motion.div
+          className="absolute inset-0"
+          initial={reduce ? false : { scale: 1.12, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 2.4, ease: EASE }}
+        >
+          {campaign.image ? <CampaignPicture /> : <PatinaField />}
         </motion.div>
+      </motion.div>
 
-        <div className="relative order-1 mx-auto w-[min(52vw,520px)] [perspective:1400px] lg:order-2 lg:w-[min(78vw,520px)]">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.92, rotate: -8 }}
-            animate={{ opacity: 1, scale: 1, rotate: -4 }}
-            transition={{ duration: 1.6, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            style={reduce ? undefined : { rotateY, y }}
-            className="relative aspect-square [transform-style:preserve-3d]"
-          >
-            <div className="absolute inset-0 overflow-hidden rounded-full shadow-[0_60px_120px_rgb(0_0_0/0.65),0_0_0_1px_rgb(199_204_200/0.25)]">
-              <Image
-                src="/brand/coin.png"
-                alt="The ACH coin: a workman shouldering a shovel above the letters ACH, ringed by the words Anything Can Happen, Est. 22"
-                fill
-                priority
-                sizes="(min-width: 1024px) 520px, 78vw"
-                className="object-cover grayscale-[0.2]"
-              />
-              {/* Light sweeping across the metal */}
-              <span className="absolute inset-y-0 -left-1/4 w-1/2 animate-sheen bg-gradient-to-r from-transparent via-white/25 to-transparent mix-blend-overlay" />
-              <motion.span style={{ opacity: shade }} className="absolute inset-0 bg-ink" />
-            </div>
-          </motion.div>
-        </div>
-      </div>
+      {/* Legibility: a soft fall-off at the top for the header and at the foot for the copy */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b from-black/45 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[62%] bg-gradient-to-t from-black/85 via-black/35 to-transparent md:h-[55%] md:from-black/70 md:via-black/25" />
+      <motion.div className="pointer-events-none absolute inset-0 -z-10 bg-ink" style={{ opacity: reduce ? 0 : veil }} />
 
-      <div className="container-page flex items-end justify-between pb-8 text-mist">
-        <span className="eyebrow">Est. 22</span>
-        <span className="eyebrow flex items-center gap-3">
-          Scroll
-          <span className="relative h-10 w-px overflow-hidden bg-sand/15">
-            <motion.span
-              className="absolute inset-x-0 top-0 h-1/2 bg-sand"
-              animate={reduce ? undefined : { y: ["-100%", "200%"] }}
-              transition={{ duration: 1.8, repeat: Infinity, ease: [0.76, 0, 0.24, 1] }}
-            />
-          </span>
-        </span>
-      </div>
+      <motion.div
+        style={reduce ? undefined : { y: copyY, opacity: copyOpacity }}
+        className="container-page absolute inset-x-0 bottom-0 flex flex-col items-center pb-[max(56px,9vh)] text-center"
+      >
+        <motion.p
+          className="eyebrow text-[10px] text-sand/80"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.9, duration: 1, ease: EASE }}
+        >
+          {campaign.eyebrow}
+        </motion.p>
+        <h1 className="display mt-5 text-[clamp(48px,8vw,132px)] leading-[0.92]">
+          {words.map((w, i) => (
+            <span key={i} className="inline-block overflow-hidden pb-[0.08em] align-bottom">
+              <motion.span
+                className="inline-block"
+                initial={reduce ? false : { y: "105%" }}
+                animate={{ y: "0%" }}
+                transition={{ delay: 1 + i * 0.08, duration: 1.1, ease: EASE }}
+              >
+                {w}
+                {i < words.length - 1 && " "}
+              </motion.span>
+            </span>
+          ))}
+        </h1>
+        <motion.nav
+          aria-label="Campaign"
+          className="mt-8 flex flex-wrap items-center justify-center gap-x-10 gap-y-4"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 1.5, duration: 1 }}
+        >
+          {campaign.links.map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              className="eyebrow relative py-2 text-[11px] after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:bg-current after:transition-transform after:duration-500 after:ease-out-expo hover:after:origin-right hover:after:scale-x-0"
+            >
+              {l.label}
+            </Link>
+          ))}
+        </motion.nav>
+      </motion.div>
     </section>
+  );
+}
+
+/** Art-directed <picture>: portrait crop on phones when one is provided. */
+function CampaignPicture() {
+  const image = campaign.image!;
+  const common = { alt: image.alt, sizes: "100vw", priority: true } as const;
+  const {
+    props: { srcSet: desktop, ...rest },
+  } = getImageProps({ ...common, ...image.desktop, quality: 82 });
+  const mobile = image.mobile ? getImageProps({ ...common, ...image.mobile, quality: 78 }).props.srcSet : undefined;
+
+  return (
+    <picture>
+      {mobile && <source media="(max-width: 767px)" srcSet={mobile} />}
+      <source media="(min-width: 768px)" srcSet={desktop} />
+      {/* eslint-disable-next-line jsx-a11y/alt-text -- alt comes from getImageProps */}
+      <img {...rest} className="h-full w-full object-cover" style={{ objectPosition: image.focus ?? "50% 35%" }} />
+    </picture>
+  );
+}
+
+/** Until there's a photograph: deep patina with a low key light and grain. */
+function PatinaField() {
+  return (
+    <div className="absolute inset-0 bg-ink">
+      <div className="absolute inset-0 bg-[radial-gradient(70%_60%_at_50%_38%,rgb(47_93_78/0.55),transparent_70%),radial-gradient(50%_40%_at_80%_90%,rgb(199_204_200/0.08),transparent_70%)]" />
+      <div className="grain absolute inset-0 opacity-[0.1] mix-blend-overlay" />
+    </div>
   );
 }

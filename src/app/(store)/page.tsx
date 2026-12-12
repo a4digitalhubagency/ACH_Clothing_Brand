@@ -23,7 +23,11 @@ export default async function HomePage() {
 
       {featured && <TechDrawing product={featured} />}
 
-      {looks.length > 0 && <ShopTheSet looks={looks} products={products} />}
+      {looks.length > 0 && (
+        <div id="look" className="scroll-mt-[72px]">
+          <ShopTheSet looks={looks} products={products} />
+        </div>
+      )}
 
       {/* Shop by category */}
       <section className="container-page grid gap-6 py-24 md:grid-cols-2 lg:py-32">
