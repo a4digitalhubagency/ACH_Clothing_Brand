@@ -4,7 +4,9 @@ import type { PriceSet } from "@/lib/money";
 // when the schema lands, a mapper turns DB rows into these, and no component
 // changes.
 
-export type CategorySlug = "clothing" | "accessories";
+export type CategorySlug = string;
+
+export type Category = { slug: CategorySlug; name: string; blurb: string };
 
 export type ProductImage = {
   src: string;
@@ -43,6 +45,7 @@ export type Product = {
   isNew: boolean;
   /** Higher sells more. Drives "Best sellers" and popularity sort. */
   popularity: number;
+  /** ISO date */
   releasedAt: string;
 };
 

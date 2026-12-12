@@ -12,9 +12,8 @@ import "dotenv/config";
 
 import { PrismaPg } from "@prisma/adapter-pg";
 
-import { looks, products } from "../src/features/catalog/data";
-import { CATEGORIES } from "../src/features/catalog/queries";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { categories as CATEGORIES, looks, products } from "./seed-data";
 
 const url = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
 if (!url) throw new Error("Set DIRECT_URL (or DATABASE_URL) before seeding.");

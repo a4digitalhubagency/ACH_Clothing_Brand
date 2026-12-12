@@ -8,15 +8,16 @@ import { ProductCard } from "@/features/catalog/components/product-card";
 import { ProductGallery } from "@/features/catalog/components/product-gallery";
 import { ProductPurchase } from "@/features/catalog/components/product-purchase";
 import { ShopTheSet } from "@/features/catalog/components/shop-the-set";
-import { getAllProducts, getLookFor, getProduct, getRelated } from "@/features/catalog/queries";
+import { getLookFor, getRelated } from "@/features/catalog/queries";
+import { getCatalog, getCategories, getLooks, getProductBySlug } from "@/features/catalog/repo";
 
-export function generateStaticParams() {
-  return getAllProducts().map((p) => ({ slug: p.slug }));
+export async function generateStaticParams() {
+  return (await getCatalog()).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const p = getProduct(slug);
+  const p = await getProductBySlug(slug);
   return p ? { title: p.name, description: p.description } : {};
 }
 
@@ -50,17 +51,19 @@ function ProductSkeleton() {
 
 async function ProductDetail({ params }: Pick<PageProps<"/products/[slug]">, "params">) {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const [catalog, looks, categories] = await Promise.all([getCatalog(), getLooks(), getCategories()]);
+  const product = catalog.find((p) => p.slug === slug);
   if (!product) notFound();
-  const look = getLookFor(slug);
-  const related = getRelated(slug).filter((p) => !look?.pieces.some((x) => x.slug === p.slug));
+  const category = categories.find((c) => c.slug === product.category);
+  const look = getLookFor(looks, slug);
+  const related = getRelated(catalog, slug).filter((p) => !look?.pieces.some((x) => x.slug === p.slug));
 
   return (
     <div className="pt-[72px]">
       <div className="container-page">
         <nav aria-label="Breadcrumb" className="eyebrow flex gap-2 py-6 text-[10px] text-stone">
           <Link href="/" className="hover:text-ink">Home</Link>/
-          <Link href="/shop/clothing" className="hover:text-ink">Clothing</Link>/
+          <Link href={`/shop/${product.category}`} className="hover:text-ink">{category?.name ?? "Shop"}</Link>/
           <span className="text-ink">{product.name}</span>
         </nav>
       </div>
@@ -76,7 +79,7 @@ async function ProductDetail({ params }: Pick<PageProps<"/products/[slug]">, "pa
 
       {look && (
         <div className="mt-24 lg:mt-32">
-          <ShopTheSet looks={[look]} products={getAllProducts()} tone="light" heading="Complete the set" />
+          <ShopTheSet looks={[look]} products={catalog} tone="light" heading="Complete the set" />
         </div>
       )}
 

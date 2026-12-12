@@ -6,7 +6,8 @@ import { ArrowRight, ButtonLink } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/reveal";
 import { CURRENCIES, type Currency } from "@/lib/money";
 
-import { CATEGORIES, filterProducts, getColours, SORTS } from "../queries";
+import { filterProducts, getColours, SORTS } from "../queries";
+import { getCatalog, getCategories } from "../repo";
 import type { CategorySlug, SortKey } from "../types";
 import { ProductCard } from "./product-card";
 import { ShopFilters } from "./shop-filters";
@@ -16,8 +17,9 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 const list = (v: string | string[] | undefined) => (v == null ? [] : Array.isArray(v) ? v : [v]);
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-export function ShopView({ category, searchParams }: { category?: CategorySlug; searchParams: SP }) {
-  const meta = CATEGORIES.find((c) => c.slug === category);
+export async function ShopView({ category, searchParams }: { category?: CategorySlug; searchParams: SP }) {
+  const categories = await getCategories();
+  const meta = categories.find((c) => c.slug === category);
 
   return (
     <div className="pt-[72px]">
@@ -36,7 +38,7 @@ export function ShopView({ category, searchParams }: { category?: CategorySlug; 
           <h1 className="display text-[clamp(56px,9vw,140px)]">{meta?.name ?? "Shop all"}</h1>
           <nav aria-label="Categories" className="flex gap-2">
             <CategoryTab href="/shop" active={!category}>All</CategoryTab>
-            {CATEGORIES.map((c) => (
+            {categories.map((c) => (
               <CategoryTab key={c.slug} href={`/shop/${c.slug}`} active={category === c.slug}>
                 {c.name}
               </CategoryTab>
@@ -63,7 +65,8 @@ async function Results({ category, searchParams }: { category?: CategorySlug; se
   const sort: SortKey = SORTS.some((s) => s.key === sortParam) ? (sortParam as SortKey) : "featured";
   const max = Number(one(sp.max));
 
-  const results = filterProducts({
+  const catalog = await getCatalog();
+  const results = filterProducts(catalog, {
     category,
     sizes: list(sp.size),
     colours: list(sp.colour),
@@ -73,11 +76,11 @@ async function Results({ category, searchParams }: { category?: CategorySlug; se
     currency,
   });
   const filtered = ["size", "colour", "new", "max"].some((k) => sp[k] != null);
-  const categoryEmpty = filterProducts({ category, sizes: [], colours: [], newOnly: false, sort, currency }).length === 0;
+  const categoryEmpty = filterProducts(catalog, { category, sizes: [], colours: [], newOnly: false, sort, currency }).length === 0;
 
   return (
     <>
-      {!categoryEmpty && <ShopFilters colours={getColours()} resultCount={results.length} />}
+      {!categoryEmpty && <ShopFilters colours={getColours(catalog)} resultCount={results.length} />}
       {results.length > 0 ? (
         <div className="mt-10 grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
           {results.map((p, i) => (

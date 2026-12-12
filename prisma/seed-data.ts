@@ -1,8 +1,13 @@
-import type { Look, Product } from "./types";
+import type { Look, Product } from "../src/features/catalog/types";
 
-// PREVIEW DATA. Prices are SAMPLE values for layout and cart maths only;
-// the real prices, fabric and size runs come from the client. Replaced by
-// the database once the schema lands.
+// SEED DATA, loaded by prisma/seed.ts. The storefront reads the database, not
+// this file. Prices are SAMPLE values; the real prices, fabric and size runs
+// come from the client (through the admin, once it exists).
+
+export const categories = [
+  { slug: "clothing", name: "Clothing", blurb: "Vests, trousers and the pieces between." },
+  { slug: "accessories", name: "Accessories", blurb: "Small hardware for big days." },
+];
 
 export const products: Product[] = [
   {

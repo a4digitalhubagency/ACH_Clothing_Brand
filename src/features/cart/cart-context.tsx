@@ -2,15 +2,15 @@
 
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 
-import { getProduct } from "@/features/catalog/queries";
+import { checkPromo } from "@/features/cart/actions";
 import type { Product } from "@/features/catalog/types";
 import { useCurrency } from "@/features/currency/currency-context";
 import { useIsClient, useStored, writeStored } from "@/lib/use-stored";
 
-// Preview cart: client state persisted to localStorage.
-// Production: the same shape, synced to a server cart keyed by a cookie so it
-// survives devices and the checkout can trust it. Prices are always re-read
-// from the catalog, never stored in the cart.
+// The bag is client state persisted to localStorage: lines are (sku, qty) only.
+// Names, prices and stock come from the catalogue the layout passes in, and
+// checkout re-reads everything on the server, so a stale or edited bag can
+// never set its own price.
 
 const KEY = "ach:cart";
 
@@ -84,10 +84,7 @@ type Ctx = {
 
 const CartContext = createContext<Ctx | null>(null);
 
-// Preview-only promo table. Production validates against the PromoCode table.
-const PREVIEW_PROMOS: Record<string, number> = { ACH10: 10 };
-
-export function CartProvider({ children }: { children: React.ReactNode }) {
+export function CartProvider({ catalog, children }: { catalog: Product[]; children: React.ReactNode }) {
   // The cart lives in localStorage; React reads it as an external store, so
   // every tab stays in sync and the server render is simply an empty cart.
   const raw = useStored(KEY);
@@ -96,25 +93,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [isOpen, setOpen] = useState(false);
   const { currency } = useCurrency();
 
+  const bySlug = useMemo(() => new Map(catalog.map((p) => [p.slug, p])), [catalog]);
   const lines = useMemo(
     () =>
       state.lines.flatMap((l) => {
-        const product = getProduct(l.slug);
+        const product = bySlug.get(l.slug);
         const variant = product?.variants.find((v) => v.sku === l.sku);
         return product && variant ? [{ ...l, product, stock: variant.stock }] : [];
       }),
-    [state.lines],
+    [state.lines, bySlug],
   );
 
   const subtotal = lines.reduce((sum, l) => sum + l.product.price[currency] * l.qty, 0);
   const discount = state.promo ? Math.round((subtotal * state.promo.percent) / 100) : 0;
 
   const applyPromo = useCallback(async (raw: string) => {
-    const code = raw.trim().toUpperCase();
-    await new Promise((r) => setTimeout(r, 600));
-    const percent = PREVIEW_PROMOS[code];
-    if (!percent) return { ok: false as const, error: `${code || "That code"} isn't a valid code.` };
-    dispatch({ type: "promo", promo: { code, percent } });
+    const res = await checkPromo(raw);
+    if (!res.ok) return res;
+    dispatch({ type: "promo", promo: { code: res.code, percent: res.percent } });
     return { ok: true as const };
   }, [dispatch]);
 

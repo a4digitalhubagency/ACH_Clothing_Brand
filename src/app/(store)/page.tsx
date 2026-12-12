@@ -4,16 +4,16 @@ import Link from "next/link";
 import { ArrowRight } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/reveal";
 import { ShopTheSet } from "@/features/catalog/components/shop-the-set";
-import { CATEGORIES, getAllProducts, getLooks } from "@/features/catalog/queries";
+import { getCatalog, getCategories, getLooks } from "@/features/catalog/repo";
 import { Hero } from "@/features/home/hero";
 import { Manifesto } from "@/features/home/manifesto";
 import { Rack } from "@/features/home/rack";
 import { TechDrawing } from "@/features/home/tech-drawing";
 
-export default function HomePage() {
-  const products = getAllProducts();
-  const vest = products[0];
-  const looks = getLooks();
+export default async function HomePage() {
+  const [products, looks, categories] = await Promise.all([getCatalog(), getLooks(), getCategories()]);
+  // Field notes needs a piece with drawn callouts.
+  const featured = products.find((p) => p.callouts.length > 0);
 
   return (
     <>
@@ -21,13 +21,13 @@ export default function HomePage() {
 
       <Rack products={products} />
 
-      <TechDrawing product={vest} />
+      {featured && <TechDrawing product={featured} />}
 
       {looks.length > 0 && <ShopTheSet looks={looks} products={products} />}
 
       {/* Shop by category */}
       <section className="container-page grid gap-6 py-24 md:grid-cols-2 lg:py-32">
-        {CATEGORIES.map((c, i) => (
+        {categories.map((c, i) => (
           <Reveal key={c.slug} delay={i * 0.08}>
             <Link
               href={`/shop/${c.slug}`}

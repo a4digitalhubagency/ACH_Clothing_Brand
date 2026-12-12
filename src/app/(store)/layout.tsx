@@ -4,12 +4,16 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { CartProvider } from "@/features/cart/cart-context";
 import { CartDrawer } from "@/features/cart/cart-drawer";
+import { getCatalog } from "@/features/catalog/repo";
 import { CurrencyProvider } from "@/features/currency/currency-context";
 
-export default function StoreLayout({ children }: { children: React.ReactNode }) {
+export default async function StoreLayout({ children }: { children: React.ReactNode }) {
+  // Cached, so this is part of the static shell. The bag needs it to show
+  // names, prices and stock for the SKUs it holds.
+  const catalog = await getCatalog();
   return (
     <CurrencyProvider>
-      <CartProvider>
+      <CartProvider catalog={catalog}>
         <a
           href="#main"
           className="fixed left-4 top-4 z-[60] -translate-y-24 bg-ink px-4 py-3 text-sm text-sand focus:translate-y-0"
