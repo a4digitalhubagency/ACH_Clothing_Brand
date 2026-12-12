@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import { NewsletterForm } from "@/features/newsletter/newsletter-form";
@@ -59,10 +58,7 @@ export function SiteFooter() {
       </div>
 
       <div className="container-page flex flex-wrap items-center justify-between gap-4 border-t border-sand/10 py-6 text-[12px] text-mist">
-        <div className="flex items-center gap-3">
-          <Image src="/brand/coin.png" alt="" width={28} height={28} className="grayscale" />
-          <span>© ACH. Anything Can Happen. Est. 22.</span>
-        </div>
+        <span>© ACH. Anything Can Happen. Est. 22.</span>
         <span>Ships to Nigeria, the US, Canada and Europe · Secure checkout</span>
       </div>
 

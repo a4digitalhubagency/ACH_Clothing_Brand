@@ -27,17 +27,22 @@ export default async function HomePage() {
     }),
   );
 
-  const categoryTiles = categories.slice(0, 2).map(
-    (c): Tile =>
-      c.slug === "accessories"
-        ? { href: `/shop/${c.slug}`, title: c.name, cta: "Discover", image: { src: "/brand/coin.png", alt: "" }, tone: "bg-ink" }
-        : {
-            href: `/shop/${c.slug}`,
-            title: c.name,
-            cta: "Discover",
-            image: { src: "/images/campaign/hero-mobile.webp", alt: "", fit: "cover" },
-          },
-  );
+  // Only categories with something in them; the campaign image leads, a
+  // garment on ink follows. If only one category is stocked, the second tile
+  // is the whole shop.
+  const stocked = categories.filter((c) => products.some((p) => p.category === c.slug));
+  const flat = products.find((p) => p.slug !== newIn[0]?.slug && p.slug !== newIn[1]?.slug) ?? products[0];
+  const categoryTiles: Tile[] = [
+    ...stocked.slice(0, 1).map((c): Tile => ({
+      href: `/shop/${c.slug}`,
+      title: c.name,
+      cta: "Discover",
+      image: { src: "/images/campaign/hero-mobile.webp", alt: "", fit: "cover" },
+    })),
+    stocked[1]
+      ? { href: `/shop/${stocked[1].slug}`, title: stocked[1].name, cta: "Discover", image: { src: flat.images[0].src, alt: "" }, tone: "bg-ink" }
+      : { href: "/shop", title: "Everything", cta: "Shop all", image: { src: flat.images[0].src, alt: flat.images[0].alt }, tone: "bg-ink" },
+  ];
 
   return (
     <>
@@ -62,7 +67,7 @@ export default async function HomePage() {
 
       {categoryTiles.length === 2 && (
         <section aria-labelledby="cat-title" className="border-t border-ink/10 bg-sand pt-24 lg:pt-32">
-          <SectionHead id="cat-title" kicker="Shop by" title="Category" className="mb-14" />
+          <SectionHead id="cat-title" kicker="Shop by" title={stocked.length > 1 ? "Category" : "Department"} className="mb-14" />
           <TilePair tiles={categoryTiles as [Tile, Tile]} />
         </section>
       )}

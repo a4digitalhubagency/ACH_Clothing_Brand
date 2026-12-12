@@ -15,7 +15,7 @@ export function ProductCard({ product, priority = false, className }: { product:
   const soldOut = product.variants.every((v) => v.stock === 0);
 
   return (
-    <article className={cn("group relative flex flex-col gap-4", className)}>
+    <article className={cn("group relative flex flex-col gap-3 sm:gap-4", className)}>
       <div className="relative aspect-[4/5] overflow-hidden bg-sand-2">
         <Link href={`/products/${product.slug}`} className="absolute inset-0 z-10" aria-label={product.name} />
         <Image
@@ -23,7 +23,7 @@ export function ProductCard({ product, priority = false, className }: { product:
           alt={front.alt}
           fill
           priority={priority}
-          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+          sizes="(min-width: 1024px) 33vw, 50vw"
           className="object-contain p-[8%] transition-[opacity,transform] duration-700 ease-out-expo group-hover:scale-[1.03] [@media(hover:hover)]:group-hover:opacity-0"
         />
         {back && (
@@ -31,11 +31,11 @@ export function ProductCard({ product, priority = false, className }: { product:
             src={back.src}
             alt=""
             fill
-            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            sizes="(min-width: 1024px) 33vw, 50vw"
             className="scale-[1.03] object-contain p-[8%] opacity-0 transition-[opacity,transform] duration-700 ease-out-expo [@media(hover:hover)]:group-hover:scale-100 [@media(hover:hover)]:group-hover:opacity-100"
           />
         )}
-        <div className="pointer-events-none absolute left-4 top-4 z-20 flex gap-2">
+        <div className="pointer-events-none absolute left-2.5 top-2.5 z-20 flex gap-2 sm:left-4 sm:top-4">
           {product.isNew && <span className="eyebrow bg-ink px-2 py-1.5 text-[10px] text-sand">New</span>}
           {soldOut && <span className="eyebrow bg-sand px-2 py-1.5 text-[10px] text-ink">Sold out</span>}
         </div>
@@ -64,20 +64,20 @@ export function ProductCard({ product, priority = false, className }: { product:
         )}
       </div>
 
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div>
-          <h3 className="text-[15px] font-medium">
+          <h3 className="text-[14px] font-medium sm:text-[15px]">
             <Link href={`/products/${product.slug}`} className="hover:underline hover:underline-offset-4">
               {product.name}
             </Link>
           </h3>
-          <p className="mt-1 text-[13px] text-stone">{product.tagline}</p>
-          <span className="mt-2 inline-flex items-center gap-2 text-[12px] text-stone">
+          <p className="mt-1 hidden text-[13px] text-stone sm:block">{product.tagline}</p>
+          <span className="mt-1 inline-flex items-center gap-2 text-[12px] text-stone sm:mt-2">
             <span className="size-2.5 rounded-full ring-1 ring-ink/20" style={{ background: product.colour.swatch }} />
             {product.colour.name}
           </span>
         </div>
-        <Price price={product.price} className="font-mono text-[14px]" />
+        <Price price={product.price} className="font-mono text-[13px] sm:text-[14px]" />
       </div>
     </article>
   );

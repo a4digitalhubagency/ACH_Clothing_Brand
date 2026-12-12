@@ -101,7 +101,7 @@ export function ShopFilters({ colours, resultCount }: { colours: Colour[]; resul
 
   return (
     <div className={cn("transition-opacity", pending && "opacity-60")} aria-busy={pending}>
-      <div className="flex flex-wrap items-center justify-between gap-4 border-y border-ink/10 py-4">
+      <div className="sticky top-[72px] z-20 -mx-5 flex items-center justify-between gap-3 border-y border-ink/10 bg-sand/95 px-5 py-3 backdrop-blur-sm sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:py-4 sm:backdrop-blur-none">
         <div className="flex items-center gap-5">
           <button onClick={() => setSheetOpen(true)} className="inline-flex h-10 items-center gap-2 border border-ink/15 px-4 text-[13px] lg:hidden">
             Filter {activeCount > 0 && <span className="font-mono text-[11px]">({activeCount})</span>}
@@ -119,11 +119,11 @@ export function ShopFilters({ colours, resultCount }: { colours: Colour[]; resul
           )}
         </div>
         <label className="relative inline-flex items-center gap-2 text-[13px]">
-          <span className="text-stone">Sort</span>
+          <span className="sr-only text-stone sm:not-sr-only">Sort</span>
           <select
             value={sort}
             onChange={(e) => update((p) => p.set("sort", e.target.value))}
-            className="h-10 appearance-none border border-ink/15 bg-transparent pl-3 pr-9 text-[13px] focus:border-ink focus:outline-none"
+            className="h-10 appearance-none border border-ink/15 bg-transparent pl-3 pr-9 text-[16px] focus:border-ink focus:outline-none sm:text-[13px]"
           >
             {SORTS.map((s) => (
               <option key={s.key} value={s.key}>

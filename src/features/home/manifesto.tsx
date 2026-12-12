@@ -1,7 +1,6 @@
 "use client";
 
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
-import Image from "next/image";
 import { useRef } from "react";
 
 const TEXT =
@@ -17,8 +16,7 @@ export function Manifesto() {
   return (
     <section className="bg-sand">
       <div className="container-page flex flex-col items-center py-28 text-center lg:py-40">
-        <Image src="/brand/coin.png" alt="" width={64} height={64} className="rounded-full grayscale" />
-        <p className="eyebrow mt-5 text-[10px] text-stone">Est. 22</p>
+        <p className="eyebrow text-[10px] text-stone">Anything Can Happen · Est. 22</p>
         <p ref={ref} className="display mt-10 max-w-[920px] text-[clamp(28px,3.4vw,52px)] leading-[1.12]">
           {reduce
             ? TEXT

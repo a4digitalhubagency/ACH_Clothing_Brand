@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -18,12 +17,14 @@ const list = (v: string | string[] | undefined) => (v == null ? [] : Array.isArr
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 export async function ShopView({ category, searchParams }: { category?: CategorySlug; searchParams: SP }) {
-  const categories = await getCategories();
-  const meta = categories.find((c) => c.slug === category);
+  const [allCategories, catalog] = await Promise.all([getCategories(), getCatalog()]);
+  const meta = allCategories.find((c) => c.slug === category);
+  // A tab for an empty category is a dead end; show it once it has stock.
+  const categories = allCategories.filter((c) => c.slug === category || catalog.some((p) => p.category === c.slug));
 
   return (
     <div className="pt-[72px]">
-      <header className="container-page pb-10 pt-16 lg:pt-24">
+      <header className="container-page pb-8 pt-10 sm:pb-10 sm:pt-16 lg:pt-24">
         <nav aria-label="Breadcrumb" className="eyebrow mb-6 flex gap-2 text-[10px] text-stone">
           <Link href="/" className="hover:text-ink">Home</Link>/
           {meta ? (
@@ -34,7 +35,7 @@ export async function ShopView({ category, searchParams }: { category?: Category
             <span className="text-ink">Shop</span>
           )}
         </nav>
-        <div className="flex flex-wrap items-end justify-between gap-8">
+        <div className="flex flex-wrap items-end justify-between gap-6 sm:gap-8">
           <h1 className="display text-[clamp(56px,9vw,140px)]">{meta?.name ?? "Shop all"}</h1>
           <nav aria-label="Categories" className="flex gap-2">
             <CategoryTab href="/shop" active={!category}>All</CategoryTab>
@@ -82,7 +83,7 @@ async function Results({ category, searchParams }: { category?: CategorySlug; se
     <>
       {!categoryEmpty && <ShopFilters colours={getColours(catalog)} resultCount={results.length} />}
       {results.length > 0 ? (
-        <div className="mt-10 grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-10 sm:mt-10 sm:gap-x-6 sm:gap-y-14 lg:grid-cols-3">
           {results.map((p, i) => (
             <Reveal key={p.slug} delay={i * 0.06}>
               <ProductCard product={p} priority={i < 2} />
@@ -99,7 +100,6 @@ async function Results({ category, searchParams }: { category?: CategorySlug; se
 function EmptyState({ filtered, category }: { filtered: boolean; category?: CategorySlug }) {
   return (
     <div className="mt-10 flex flex-col items-center gap-6 bg-sand-2 px-6 py-24 text-center">
-      <Image src="/brand/coin.png" alt="" width={88} height={88} className="grayscale" />
       {filtered ? (
         <>
           <p className="display text-[40px]">Nothing matches those filters.</p>
