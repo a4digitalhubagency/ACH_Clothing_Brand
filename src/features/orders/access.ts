@@ -1,0 +1,29 @@
+import "server-only";
+
+import { cookies } from "next/headers";
+
+import { db } from "@/lib/db";
+
+import { orderCookie, tokenMatches } from "./tokens";
+
+const orderView = {
+  lines: { orderBy: { id: "asc" }, include: { variant: { select: { product: { select: { slug: true } } } } } },
+  events: { orderBy: { createdAt: "asc" } },
+  reservations: { select: { expiresAt: true }, take: 1 },
+} as const;
+
+/**
+ * The order behind a code, for the browser that placed it.
+ * Anyone else gets `locked`: the code exists, but no names, address or items.
+ */
+export async function getOrderForViewer(code: string) {
+  const order = await db.order.findUnique({ where: { code }, include: orderView });
+  if (!order) return { state: "missing" as const };
+
+  const jar = await cookies();
+  if (!tokenMatches(jar.get(orderCookie(code).name)?.value, order.accessTokenHash)) return { state: "locked" as const };
+
+  return { state: "open" as const, order };
+}
+
+export type ViewerOrder = Extract<Awaited<ReturnType<typeof getOrderForViewer>>, { state: "open" }>["order"];

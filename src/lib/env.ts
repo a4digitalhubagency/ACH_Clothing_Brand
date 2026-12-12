@@ -26,6 +26,10 @@ const schema = z.object({
   BACHS_WEBHOOK_SECRET: z.string().min(1).optional(),
   BACHS_API_BASE_URL: z.url().default("https://sandbox-api.bachs.io"),
 
+  // Vercel Cron sends "Authorization: Bearer $CRON_SECRET". Without it the
+  // cron routes refuse every request in production.
+  CRON_SECRET: z.string().min(16).optional(),
+
   // Resend.
   RESEND_API_KEY: z.string().startsWith("re_").optional(),
   EMAIL_FROM: z.string().min(1).optional(),

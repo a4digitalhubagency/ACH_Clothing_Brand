@@ -1,0 +1,62 @@
+import "server-only";
+
+import { Prisma } from "@/generated/prisma/client";
+import { db } from "@/lib/db";
+
+/** How long checkout holds stock while the buyer pays. */
+export const HOLD_MINUTES = 30;
+
+type Tx = Prisma.TransactionClient;
+
+/**
+ * Gives back stock from holds that expired unpaid, and cancels their orders.
+ *
+ * Runs from the cron route and, cheaply, at the start of every checkout, so a
+ * sold-out size frees up even if the cron is daily. SKIP LOCKED lets two
+ * concurrent sweeps split the work instead of queueing on each other, and the
+ * whole sweep is one transaction: stock, reservations and orders move together
+ * or not at all.
+ */
+export async function releaseExpiredHolds(limit = 200): Promise<{ released: number; cancelled: string[] }> {
+  return db.$transaction(async (tx) => {
+    const released = await tx.$queryRaw<Array<{ variantId: string; quantity: number; orderId: string }>>`
+      WITH expired AS (
+        SELECT id FROM "StockReservation"
+        WHERE "releasedAt" IS NULL AND "convertedAt" IS NULL AND "expiresAt" < now()
+        ORDER BY "expiresAt"
+        LIMIT ${limit}
+        FOR UPDATE SKIP LOCKED
+      )
+      UPDATE "StockReservation" r SET "releasedAt" = now()
+      FROM expired e WHERE r.id = e.id
+      RETURNING r."variantId", r.quantity, r."orderId"`;
+
+    if (released.length === 0) return { released: 0, cancelled: [] };
+
+    const byVariant = new Map<string, number>();
+    for (const r of released) byVariant.set(r.variantId, (byVariant.get(r.variantId) ?? 0) + r.quantity);
+    for (const [id, qty] of byVariant) await tx.variant.update({ where: { id }, data: { stock: { increment: qty } } });
+
+    const orderIds = [...new Set(released.map((r) => r.orderId))];
+    const cancelled = await cancelUnpaid(tx, orderIds, "Payment window closed; stock released.");
+    return { released: released.length, cancelled };
+  });
+}
+
+/** Cancels orders still waiting on payment, returning their promo redemptions. */
+async function cancelUnpaid(tx: Tx, orderIds: string[], note: string) {
+  const orders = await tx.order.findMany({
+    where: { id: { in: orderIds }, status: "PENDING_PAYMENT" },
+    select: { id: true, code: true, promoCodeId: true },
+  });
+  if (orders.length === 0) return [];
+
+  await tx.order.updateMany({ where: { id: { in: orders.map((o) => o.id) } }, data: { status: "CANCELLED" } });
+  await tx.orderEvent.createMany({ data: orders.map((o) => ({ orderId: o.id, type: "cancelled", note })) });
+  for (const o of orders) {
+    if (o.promoCodeId) {
+      await tx.promoCode.updateMany({ where: { id: o.promoCodeId, redemptions: { gt: 0 } }, data: { redemptions: { decrement: 1 } } });
+    }
+  }
+  return orders.map((o) => o.code);
+}
