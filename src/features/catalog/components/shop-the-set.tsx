@@ -105,40 +105,28 @@ export function ShopTheSet({
       )}
     >
       <div className="container-page">
-        <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
-          <div>
-            <p className={cn("eyebrow", dark ? "text-mist" : "text-stone")}>
-              {heading}
-              {many &&
-                ` · Look ${String(index + 1).padStart(2, "0")} / ${String(looks.length).padStart(2, "0")}`}
-            </p>
-            <h2
-              id={titleId}
-              className="display mt-4 overflow-hidden text-[clamp(44px,6vw,92px)]"
-            >
-              <AnimatePresence mode="wait" initial={false} custom={dir}>
-                <motion.span
-                  key={look.slug}
-                  custom={dir}
-                  className="block"
-                  initial={reduce ? { opacity: 0 } : { y: "100%", opacity: 0 }}
-                  animate={{ y: "0%", opacity: 1 }}
-                  exit={reduce ? { opacity: 0 } : { y: "-100%", opacity: 0 }}
-                  transition={{ duration: 0.5, ease: EASE }}
-                >
-                  {look.title}
-                </motion.span>
-              </AnimatePresence>
-            </h2>
-          </div>
-          <p
-            className={cn(
-              "max-w-[340px] text-[15px] leading-relaxed",
-              dark ? "text-mist" : "text-stone",
-            )}
-          >
-            Tap a pin to see the piece. Pick a size for each and the whole set
-            goes in your bag together.
+        <div className="mb-14 flex flex-col items-center text-center">
+          <p className={cn("eyebrow text-[10px]", dark ? "text-mist" : "text-stone")}>
+            {heading}
+            {many && ` · Look ${String(index + 1).padStart(2, "0")} / ${String(looks.length).padStart(2, "0")}`}
+          </p>
+          <h2 id={titleId} className="display mt-4 overflow-hidden text-[clamp(36px,4.4vw,64px)] leading-[1]">
+            <AnimatePresence mode="wait" initial={false} custom={dir}>
+              <motion.span
+                key={look.slug}
+                custom={dir}
+                className="block"
+                initial={reduce ? { opacity: 0 } : { y: "100%", opacity: 0 }}
+                animate={{ y: "0%", opacity: 1 }}
+                exit={reduce ? { opacity: 0 } : { y: "-100%", opacity: 0 }}
+                transition={{ duration: 0.5, ease: EASE }}
+              >
+                {look.title}
+              </motion.span>
+            </AnimatePresence>
+          </h2>
+          <p className={cn("mt-5 max-w-[380px] text-[14px] leading-relaxed", dark ? "text-mist" : "text-stone")}>
+            Tap a pin to see the piece. Pick a size for each and the whole set goes in your bag together.
           </p>
         </div>
 

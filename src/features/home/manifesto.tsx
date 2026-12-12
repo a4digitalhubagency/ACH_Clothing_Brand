@@ -16,12 +16,10 @@ export function Manifesto() {
 
   return (
     <section className="bg-sand">
-      <div className="container-page grid gap-12 py-28 lg:grid-cols-[180px_1fr] lg:py-40">
-        <div className="flex items-start gap-4 lg:flex-col">
-          <Image src="/brand/coin.png" alt="" width={72} height={72} className="grayscale" />
-          <p className="eyebrow text-stone">Est. 22</p>
-        </div>
-        <p ref={ref} className="display max-w-[1100px] text-[clamp(32px,4.4vw,68px)] leading-[1.08]">
+      <div className="container-page flex flex-col items-center py-28 text-center lg:py-40">
+        <Image src="/brand/coin.png" alt="" width={64} height={64} className="rounded-full grayscale" />
+        <p className="eyebrow mt-5 text-[10px] text-stone">Est. 22</p>
+        <p ref={ref} className="display mt-10 max-w-[920px] text-[clamp(28px,3.4vw,52px)] leading-[1.12]">
           {reduce
             ? TEXT
             : words.map((w, i) => (

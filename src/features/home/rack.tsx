@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { ArrowRight, ButtonLink } from "@/components/ui/button";
+import { SectionHead } from "@/components/ui/section-head";
 import { CloseIcon } from "@/components/ui/icons";
 import type { Product } from "@/features/catalog/types";
 import { Price } from "@/features/currency/currency-context";
@@ -67,18 +68,14 @@ export function Rack({ products }: { products: Product[] }) {
   });
 
   return (
-    <section aria-labelledby="rack-title" className="overflow-hidden bg-sand-2 py-24 lg:py-32">
-      <div className="container-page mb-10 flex flex-wrap items-end justify-between gap-6">
-        <div>
-          <p className="eyebrow text-stone">On the rack · {String(n).padStart(2, "0")} pieces</p>
-          <h2 id="rack-title" className="display mt-4 text-[clamp(44px,6vw,92px)]">
-            Off the rack
-          </h2>
-        </div>
-        <ButtonLink href="/shop?new=1" variant="link">
-          Shop all new arrivals
-        </ButtonLink>
-      </div>
+    <section aria-labelledby="rack-title" className="overflow-hidden bg-sand-2 py-24 lg:py-36">
+      <SectionHead
+        id="rack-title"
+        kicker={`On the rack · ${String(n).padStart(2, "0")} pieces`}
+        title="Off the rack"
+        link={{ href: "/shop", label: "Shop everything" }}
+        className="mb-14"
+      />
 
       <motion.div
         className={cn("container-page relative [--item:clamp(150px,30vw,270px)]", overflow && !focus && "cursor-grab active:cursor-grabbing")}
