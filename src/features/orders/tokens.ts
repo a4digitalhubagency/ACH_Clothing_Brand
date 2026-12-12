@@ -31,8 +31,13 @@ export function tokenMatches(token: string | undefined, hash: string) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** The cookie that proves this browser placed the order. Scoped to its page. */
+/**
+ * The cookie that proves this browser placed the order. Named per order but
+ * sent site-wide: a server action that ends in redirect() renders the order
+ * page inside its own request (e.g. a POST to /pay/...), and client
+ * navigations fetch from sub-paths, so a path-scoped cookie goes missing.
+ */
 export const orderCookie = (code: string) => ({
   name: `ach_order_${code}`,
-  path: `/order/${code}`,
+  path: "/",
 });

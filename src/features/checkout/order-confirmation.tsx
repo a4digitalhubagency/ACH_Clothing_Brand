@@ -2,11 +2,13 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
 
 import { ArrowRight, Button, ButtonLink } from "@/components/ui/button";
 import { CheckIcon } from "@/components/ui/icons";
 import { useCart } from "@/features/cart/cart-context";
+import { payForOrder, requestOrderLink } from "@/features/orders/actions";
 import { cn } from "@/lib/cn";
 
 // The page a buyer comes back to: after paying, from the email, a week later
@@ -38,9 +40,16 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 const STEPS = ["Placed", "Paid", "Packed", "Shipped", "Delivered"] as const;
 const STEP_OF: Partial<Record<OrderViewModel["status"], number>> = { PENDING_PAYMENT: 0, PAID: 1, PROCESSING: 2, SHIPPED: 3, DELIVERED: 4 };
 
-export function OrderView({ order }: { order: OrderViewModel }) {
+export type Notice = "returned" | "declined";
+
+export function OrderView({ order, notice }: { order: OrderViewModel; notice?: Notice }) {
   const remaining = useCountdown(order.status === "PENDING_PAYMENT" ? order.holdUntil : null);
-  const expired = order.status === "CANCELLED" || (order.status === "PENDING_PAYMENT" && remaining === 0);
+  const pending = order.status === "PENDING_PAYMENT";
+  // Back from the payment page but the webhook hasn't landed yet: say so and
+  // watch for it, rather than show "pay" to someone who just paid.
+  const confirming = pending && notice === "returned";
+  const tries = useConfirmPolling(confirming);
+  const expired = order.status === "CANCELLED" || (pending && remaining === 0 && !confirming);
 
   return (
     <div className="grid gap-16 lg:grid-cols-[0.9fr_1.1fr] lg:items-start lg:gap-24">
@@ -50,7 +59,20 @@ export function OrderView({ order }: { order: OrderViewModel }) {
       </div>
 
       <div className="flex flex-col gap-12">
-        <Headline order={order} remaining={remaining} expired={expired} />
+        {notice === "declined" && pending && !expired && (
+          <motion.p
+            role="alert"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="border-l-2 border-[#e2766e] bg-white/5 px-5 py-4 text-[14px]"
+          >
+            That payment didn’t go through and nothing was charged. Your pieces are still held, so try again or use another card.
+          </motion.p>
+        )}
+
+        <Headline order={order} remaining={remaining} expired={expired} confirming={confirming} waitedLong={tries >= MAX_POLLS} />
+
+        {pending && !expired && !confirming && <PayButton code={order.code} total={order.total} />}
 
         {!expired && order.status !== "REFUNDED" && <Timeline step={STEP_OF[order.status] ?? 0} />}
 
@@ -90,13 +112,35 @@ export function OrderView({ order }: { order: OrderViewModel }) {
   );
 }
 
-function Headline({ order, remaining, expired }: { order: OrderViewModel; remaining: number | null; expired: boolean }) {
+function Headline({
+  order,
+  remaining,
+  expired,
+  confirming,
+  waitedLong,
+}: {
+  order: OrderViewModel;
+  remaining: number | null;
+  expired: boolean;
+  confirming: boolean;
+  waitedLong: boolean;
+}) {
   const reduce = useReducedMotion();
   let eyebrow: React.ReactNode;
   let title: string;
   let body: React.ReactNode;
 
-  if (expired) {
+  if (confirming) {
+    eyebrow = (
+      <>
+        <span className="size-3 animate-spin rounded-full border-[1.5px] border-verdigris/30 border-t-verdigris" /> Confirming payment
+      </>
+    );
+    title = waitedLong ? "Almost there." : "Confirming your payment…";
+    body = waitedLong
+      ? "Our payment partner hasn’t confirmed it yet. If you were charged, this page updates by itself. There’s no need to pay again."
+      : "This takes a few seconds. Stay here; the page updates the moment it clears.";
+  } else if (expired) {
     eyebrow = "Hold ended";
     title = "These pieces went back on the rail.";
     body = "Payment didn’t come through in time, so nothing was charged and the stock was released. If they’re still there, you can put them straight back in your bag.";
@@ -113,14 +157,14 @@ function Headline({ order, remaining, expired }: { order: OrderViewModel; remain
     title = "Your pieces are set aside.";
     body = (
       <>
-        Nobody else can buy them while you pay. Payment opens on our partner’s secure page, and your order code goes to{" "}
+        Nobody else can buy them while you pay. Payment opens on our partner’s secure page, and a receipt goes to{" "}
         <span className="text-sand">{order.email}</span> the moment it clears.
       </>
     );
   } else if (order.status === "REFUNDED") {
     eyebrow = "Refunded";
     title = "Your refund is on its way.";
-    body = "It goes back to the way you paid. Banks usually take 5–10 business days to show it.";
+    body = "It goes back to the way you paid. Your bank may take a few business days to show it.";
   } else if (order.status === "SHIPPED") {
     eyebrow = (
       <>
@@ -136,7 +180,7 @@ function Headline({ order, remaining, expired }: { order: OrderViewModel; remain
       </>
     );
     title = "Wear it well.";
-    body = "If anything isn’t right, write to us within 14 days and we’ll sort it.";
+    body = "If anything isn’t right, write to us and quote your order code.";
   } else {
     eyebrow = (
       <>
@@ -307,6 +351,101 @@ function StillLife({ lines, dim }: { lines: OrderViewModel["lines"]; dim: boolea
       </p>
     </motion.div>
   );
+}
+
+function PayButton({ code, total }: { code: string; total: string }) {
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string>();
+  return (
+    <div className="flex flex-col gap-3">
+      <Button
+        variant="light"
+        size="lg"
+        disabled={pending}
+        aria-busy={pending}
+        onClick={() =>
+          start(async () => {
+            const res = await payForOrder(code);
+            if (res?.error) setError(res.error);
+          })
+        }
+        className="w-full justify-between sm:w-auto sm:self-start"
+      >
+        {pending ? "Opening secure payment…" : `Pay ${total}`} <ArrowRight />
+      </Button>
+      {error && (
+        <p role="alert" className="text-[13px] text-[#f0a49e]">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** "Email me a link" for a locked order. */
+export function OrderLinkForm({ code }: { code: string }) {
+  const [pending, start] = useTransition();
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string>();
+  if (sent)
+    return (
+      <motion.p role="status" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-2 text-[14px] text-verdigris">
+        <CheckIcon className="size-4" /> If that’s the email on the order, a link is on its way.
+      </motion.p>
+    );
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        const email = String(new FormData(e.currentTarget).get("email") ?? "");
+        start(async () => {
+          const res = await requestOrderLink(code, email);
+          if (res.ok) setSent(true);
+          else setError(res.error);
+        });
+      }}
+      className="flex w-full max-w-md flex-col gap-2 text-left"
+    >
+      <label htmlFor="order-email" className="text-[13px] text-mist">
+        Email on the order
+      </label>
+      <div className={cn("flex border-b transition-colors", error ? "border-[#e2766e]" : "border-sand/30 focus-within:border-sand")}>
+        <input
+          id="order-email"
+          name="email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          aria-invalid={!!error}
+          onChange={() => setError(undefined)}
+          className="min-w-0 flex-1 bg-transparent py-4 text-[16px] text-sand placeholder:text-sand/30 focus:outline-none"
+        />
+        <button type="submit" disabled={pending} className="min-h-12 pl-4 text-[14px] font-medium text-sand disabled:opacity-50">
+          {pending ? "Sending…" : "Email me a link"}
+        </button>
+      </div>
+      {error && <p className="text-[12px] text-[#f0a49e]">{error}</p>}
+    </form>
+  );
+}
+
+const MAX_POLLS = 15;
+
+/** Re-reads the order every two seconds while a payment is being confirmed. */
+function useConfirmPolling(active: boolean) {
+  const router = useRouter();
+  const [tries, setTries] = useState(0);
+  useEffect(() => {
+    if (!active || tries >= MAX_POLLS) return;
+    const id = setTimeout(() => {
+      router.refresh();
+      setTries((n) => n + 1);
+    }, 2000);
+    return () => clearTimeout(id);
+  }, [active, tries, router]);
+  return tries;
 }
 
 /** Seconds left until `until`, ticking each second; null before mount or without a deadline. */

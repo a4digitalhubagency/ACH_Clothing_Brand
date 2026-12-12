@@ -3,32 +3,34 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { OrderView, type OrderViewModel } from "@/features/checkout/order-confirmation";
+import { OrderLinkForm, OrderView, type OrderViewModel } from "@/features/checkout/order-confirmation";
 import { getOrderForViewer, type ViewerOrder } from "@/features/orders/access";
 import { formatMoney } from "@/lib/money";
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false } };
 
-export default function OrderPage({ params }: PageProps<"/order/[code]">) {
+export default function OrderPage({ params, searchParams }: PageProps<"/order/[code]">) {
   return (
     <div className="relative bg-ink text-sand">
       <div className="container-page min-h-[88svh] pb-28 pt-[128px] lg:pt-[150px]">
         <Suspense fallback={<div className="h-[60svh]" aria-hidden="true" />}>
-          <Order params={params} />
+          <Order params={params} searchParams={searchParams} />
         </Suspense>
       </div>
     </div>
   );
 }
 
-async function Order({ params }: Pick<PageProps<"/order/[code]">, "params">) {
+async function Order({ params, searchParams }: PageProps<"/order/[code]">) {
   const code = decodeURIComponent((await params).code).toUpperCase();
+  const sp = await searchParams;
   if (!/^ACH-22-[A-Z0-9]{5}$/.test(code)) notFound();
 
   const view = await getOrderForViewer(code);
   if (view.state === "missing") notFound();
   if (view.state === "locked") return <Locked code={code} />;
-  return <OrderView order={toViewModel(view.order)} />;
+  const notice = sp.payment === "declined" ? "declined" : sp.paid === "1" ? "returned" : undefined;
+  return <OrderView order={toViewModel(view.order)} notice={notice} />;
 }
 
 function toViewModel(o: ViewerOrder): OrderViewModel {
@@ -70,10 +72,11 @@ function Locked({ code }: { code: string }) {
       <p className="eyebrow text-mist">Order {code}</p>
       <h1 className="display text-[clamp(44px,6vw,80px)] leading-[0.95]">This order is private.</h1>
       <p className="text-[15px] text-mist">
-        Open this page on the device you ordered from, or use the link in your confirmation email. Need a hand? Write to us with your order code.
+        Open it on the device you ordered from, or we’ll email a link to the address on the order.
       </p>
-      <Link href="/contact" className="text-[14px] underline decoration-sand/30 underline-offset-[6px] hover:decoration-sand">
-        Contact client services
+      <OrderLinkForm code={code} />
+      <Link href="/contact" className="text-[13px] text-mist underline decoration-sand/30 underline-offset-[6px] hover:text-sand">
+        Not your email any more? Contact client services
       </Link>
     </div>
   );

@@ -21,7 +21,9 @@ export async function getOrderForViewer(code: string) {
   if (!order) return { state: "missing" as const };
 
   const jar = await cookies();
-  if (!tokenMatches(jar.get(orderCookie(code).name)?.value, order.accessTokenHash)) return { state: "locked" as const };
+  const secret = jar.get(orderCookie(code).name)?.value;
+  const allowed = tokenMatches(secret, order.accessTokenHash) || (order.linkTokenHash != null && tokenMatches(secret, order.linkTokenHash));
+  if (!allowed) return { state: "locked" as const };
 
   return { state: "open" as const, order };
 }
