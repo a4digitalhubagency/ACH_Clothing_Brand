@@ -205,3 +205,47 @@ export function contactAdmin(m: { name: string; email: string; subject: string |
     text: `From ${m.name} <${m.email}>${m.subject ? ` (${m.subject})` : ""}\n\n${m.message}`,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Shipping and admin
+// ---------------------------------------------------------------------------
+
+export type Shipment = { carrier: string; trackingNumber: string | null; trackingUrl: string | null };
+
+export function orderShipped(o: { code: string; firstName: string; lines: OrderForEmail["lines"] }, s: Shipment, orderUrl: string): Email {
+  const pieces = o.lines.map((l) => `${l.name} · ${l.size}${l.quantity > 1 ? ` × ${l.quantity}` : ""}`);
+  const tracking = s.trackingNumber
+    ? `${esc(s.carrier)} &middot; <span style="font-family:${MONO};letter-spacing:.04em">${esc(s.trackingNumber)}</span>`
+    : esc(s.carrier);
+  return {
+    subject: `On its way: order ${o.code}`,
+    html: layout({
+      preheader: `Order ${o.code} has left us with ${s.carrier}.`,
+      title: `It’s on its way, ${o.firstName}.`,
+      body:
+        p(`Order <span style="font-family:${MONO};letter-spacing:.08em;white-space:nowrap">${o.code}</span> has left us and is with the courier.`) +
+        `<p style="margin:0 0 6px;font:500 11px ${SANS};letter-spacing:.14em;text-transform:uppercase;color:${STONE}">Courier</p>` +
+        p(tracking) +
+        `<p style="margin:0 0 6px;font:500 11px ${SANS};letter-spacing:.14em;text-transform:uppercase;color:${STONE}">In the parcel</p>` +
+        p(pieces.map(esc).join("<br>")) +
+        muted(`You can also <a href="${esc(orderUrl)}" style="color:${INK}">view your order</a> any time.`),
+      cta: s.trackingUrl ? { href: s.trackingUrl, label: "Track your parcel" } : { href: orderUrl, label: "View your order" },
+    }),
+    text: `It's on its way, ${o.firstName}.\n\nOrder ${o.code} has left us with ${s.carrier}${s.trackingNumber ? ` (tracking ${s.trackingNumber})` : ""}.\n\nIn the parcel:\n${pieces.join("\n")}\n\n${s.trackingUrl ? `Track it: ${s.trackingUrl}\n` : ""}Your order: ${orderUrl}`,
+  };
+}
+
+export function adminSignIn(link: string): Email {
+  return {
+    subject: "Your ACH sign-in link",
+    html: layout({
+      preheader: "Signs you in to the ACH admin. Works once, for 15 minutes.",
+      title: "Sign in to ACH.",
+      body:
+        p("This link signs you in to the ACH admin on the device you open it on. It works once and expires in 15 minutes.") +
+        muted("Didn’t ask for it? Ignore this email; nobody can sign in without the link."),
+      cta: { href: link, label: "Sign in" },
+    }),
+    text: `Sign in to the ACH admin (works once, for 15 minutes):\n${link}\n\nDidn't ask for it? Ignore this email.`,
+  };
+}

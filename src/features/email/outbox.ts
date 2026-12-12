@@ -12,10 +12,13 @@ const MAX_ATTEMPTS = 6;
 
 type Client = Prisma.TransactionClient | typeof db;
 
-/** Queues an email. Pass the transaction that makes it true; a repeat key is ignored. */
-export async function enqueue(tx: Client, dedupeKey: string, kind: string, to: string, email: Email, replyTo?: string) {
+/**
+ * Queues an email. Pass the transaction that makes it true; a repeat key is
+ * ignored. `notBefore` holds it back (an admin's undo window).
+ */
+export async function enqueue(tx: Client, dedupeKey: string, kind: string, to: string, email: Email, replyTo?: string, notBefore?: Date) {
   await tx.emailOutbox.createMany({
-    data: [{ dedupeKey, kind, to, replyTo, subject: email.subject, html: email.html, text: email.text }],
+    data: [{ dedupeKey, kind, to, replyTo, subject: email.subject, html: email.html, text: email.text, notBefore }],
     skipDuplicates: true,
   });
 }
@@ -23,6 +26,14 @@ export async function enqueue(tx: Client, dedupeKey: string, kind: string, to: s
 /** Sends what's queued once the response is out. The cron picks up anything this misses. */
 export function flushSoon() {
   after(() => drainOutbox().catch((e) => console.error("[email] drain failed", e)));
+}
+
+/** Sends once a held email is due: waits out the hold after the response, then drains. */
+export function flushAfter(ms: number) {
+  after(async () => {
+    await new Promise((r) => setTimeout(r, ms));
+    await drainOutbox().catch((e) => console.error("[email] drain failed", e));
+  });
 }
 
 /**
@@ -35,7 +46,7 @@ export async function drainOutbox(limit = 25) {
     UPDATE "EmailOutbox" e SET attempts = e.attempts + 1
     WHERE e.id IN (
       SELECT id FROM "EmailOutbox"
-      WHERE status = 'PENDING' AND attempts < ${MAX_ATTEMPTS}
+      WHERE status = 'PENDING' AND attempts < ${MAX_ATTEMPTS} AND ("notBefore" IS NULL OR "notBefore" <= now())
       ORDER BY "createdAt"
       LIMIT ${limit}
       FOR UPDATE SKIP LOCKED

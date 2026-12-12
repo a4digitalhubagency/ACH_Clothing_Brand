@@ -44,6 +44,8 @@ const schema = z.object({
   RESEND_API_KEY: unset(z.string().startsWith("re_")),
   EMAIL_FROM: unset(z.string().min(1)),
   ADMIN_NOTIFICATION_EMAIL: unset(z.email()),
+  // The one address that can sign in to /admin. Defaults to ADMIN_NOTIFICATION_EMAIL.
+  ADMIN_EMAIL: unset(z.email()),
 });
 
 const parsed = schema.safeParse(process.env);

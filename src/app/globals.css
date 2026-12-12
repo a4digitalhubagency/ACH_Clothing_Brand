@@ -29,6 +29,8 @@
   /* Status (meaning only) */
   --color-danger: #a3271f;
   --color-success: #2f5d4e;
+  --color-attention: #b8862b; /* "needs a look": dots and rules, not text */
+  --color-attention-deep: #7a5410; /* attention as text on sand: 6.1:1 */
 
   /* Type */
   --font-display: var(--font-instrument), ui-serif, Georgia, serif;

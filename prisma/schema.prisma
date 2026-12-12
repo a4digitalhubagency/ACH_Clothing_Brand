@@ -313,8 +313,12 @@ model Order {
   shipPostalCode  String?
   shipCountryCode String
   shippingMethod  String? // rate name at the time of order
+  /// Courier name as the owner entered it ("DHL", "GIG Logistics", ...).
+  carrier         String?
   trackingNumber  String?
   trackingUrl     String?
+  shippedAt       DateTime?
+  deliveredAt     DateTime?
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -467,9 +471,38 @@ model EmailOutbox {
   attempts  Int         @default(0)
   lastError String?
   sentAt    DateTime?
+  /// Held until then. Gives the admin a few seconds to undo before a customer hears about it.
+  notBefore DateTime?
   createdAt DateTime    @default(now())
 
   @@index([status, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Admin
+// The store has one owner. They sign in with a one-time link emailed to
+// ADMIN_EMAIL; the database keeps only hashes of the link and the session.
+// ---------------------------------------------------------------------------
+
+model AdminLoginToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  email     String
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  @@index([createdAt])
+}
+
+model AdminSession {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  email      String
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  expiresAt  DateTime
 }
 
 // ---------------------------------------------------------------------------
