@@ -284,6 +284,9 @@ model Order {
   /// SHA-256 of the secret in the buyer's cookie (and later, their email link).
   /// The code alone is guessable, so it never unlocks names or addresses.
   accessTokenHash String
+  /// Hash of the secret in emailed order links. Opening one sets the
+  /// browser cookie, so the order opens on any device the buyer reads mail on.
+  linkTokenHash   String?
   status OrderStatus @default(PENDING_PAYMENT)
 
   email  String
@@ -435,6 +438,38 @@ model WebhookEvent {
   error       String?
 
   @@unique([provider, eventId])
+}
+
+// ---------------------------------------------------------------------------
+// Email
+// ---------------------------------------------------------------------------
+
+enum EmailStatus {
+  PENDING
+  SENT
+  FAILED // gave up after the last attempt
+}
+
+/// Transactional outbox. An email is written in the same transaction as the
+/// change that causes it (an order paid, a size back in stock), then sent
+/// right after the response and retried by the cron until it goes. dedupeKey
+/// makes enqueueing idempotent: a replayed webhook can't email twice.
+model EmailOutbox {
+  id        String      @id @default(cuid())
+  dedupeKey String      @unique
+  kind      String // "order-paid", "admin-new-order", "back-in-stock", ...
+  to        String
+  replyTo   String?
+  subject   String
+  html      String
+  text      String
+  status    EmailStatus @default(PENDING)
+  attempts  Int         @default(0)
+  lastError String?
+  sentAt    DateTime?
+  createdAt DateTime    @default(now())
+
+  @@index([status, createdAt])
 }
 
 // ---------------------------------------------------------------------------
