@@ -81,14 +81,40 @@ export function CartDrawer() {
             </AnimatePresence>
 
             {cart.lines.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-6 px-10 text-center">
-                <Image src="/brand/coin.png" alt="" width={96} height={96} className="opacity-90 grayscale" />
-                <div>
-                  <p className="display text-[32px]">Nothing in here yet.</p>
-                  <p className="mt-2 text-[14px] text-stone">Anything can happen. Start with the Cactus Issue.</p>
-                </div>
-                <ButtonLink href="/shop" onClick={cart.close} size="lg">
-                  Shop the drop <ArrowRight />
+              <div className="flex flex-1 flex-col overflow-y-auto px-6 pb-6 pt-10">
+                <p className="display text-[36px] leading-none">Nothing in here yet.</p>
+                <p className="mt-3 text-[14px] text-stone">Pieces you add stay here on this device until you’re ready.</p>
+                <p className="eyebrow mt-10 text-stone">Most wanted</p>
+                <ul className="mt-4 grid grid-cols-2 gap-3">
+                  {[...cart.catalog]
+                    .sort((a, b) => b.popularity - a.popularity)
+                    .slice(0, 2)
+                    .map((p, i) => (
+                      <motion.li
+                        key={p.slug}
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.2 + i * 0.06, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                      >
+                        <Link href={`/products/${p.slug}`} onClick={cart.close} className="group block">
+                          <div className="relative aspect-[4/5] overflow-hidden bg-sand-2">
+                            <Image
+                              src={p.images[0].src}
+                              alt={p.images[0].alt}
+                              fill
+                              sizes="200px"
+                              className="object-contain p-3 transition-transform duration-700 ease-out-expo group-hover:scale-[1.04]"
+                            />
+                          </div>
+                          <p className="mt-2 text-[13px] font-medium">{p.name}</p>
+                          <p className="font-mono text-[12px] text-stone">{format(p.price[currency])}</p>
+                        </Link>
+                      </motion.li>
+                    ))}
+                </ul>
+                <div className="min-h-8 flex-1" />
+                <ButtonLink href="/shop" onClick={cart.close} size="lg" className="w-full justify-between">
+                  Shop everything <ArrowRight />
                 </ButtonLink>
               </div>
             ) : (
@@ -192,7 +218,7 @@ export function CartDrawer() {
   );
 }
 
-function PromoField() {
+export function PromoField() {
   const cart = useCart();
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
@@ -247,7 +273,7 @@ function PromoField() {
           autoCapitalize="characters"
           aria-invalid={state === "error"}
           aria-describedby={state === "error" ? "promo-error" : undefined}
-          className="h-11 min-w-0 flex-1 bg-transparent px-3 font-mono text-[14px] uppercase tracking-[0.1em] focus:outline-none"
+          className="h-11 min-w-0 flex-1 bg-transparent px-3 font-mono text-[16px] uppercase tracking-[0.1em] focus:outline-none"
           data-autofocus
         />
         <button type="submit" disabled={!code.trim() || state === "loading"} className="px-4 text-[13px] font-medium disabled:text-stone">

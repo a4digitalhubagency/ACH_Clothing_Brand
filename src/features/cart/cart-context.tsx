@@ -64,6 +64,8 @@ function reducer(state: State, a: Action): State {
 export type DetailedLine = CartLine & { product: Product; stock: number };
 
 type Ctx = {
+  /** Everything on sale, for search and lookups. */
+  catalog: Product[];
   lines: DetailedLine[];
   count: number;
   subtotal: number;
@@ -115,6 +117,7 @@ export function CartProvider({ catalog, children }: { catalog: Product[]; childr
   }, [dispatch]);
 
   const value: Ctx = {
+    catalog,
     lines,
     count: lines.reduce((n, l) => n + l.qty, 0),
     subtotal,

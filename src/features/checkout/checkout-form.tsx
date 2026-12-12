@@ -1,125 +1,240 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 
 import { ArrowRight, Button, ButtonLink } from "@/components/ui/button";
+import { Check, EMAIL_RE, Field, Select } from "@/components/ui/field";
 import { ChevronDown, LockIcon } from "@/components/ui/icons";
+import { Ticker } from "@/components/ui/ticker";
 import { useCart } from "@/features/cart/cart-context";
+import { PromoField } from "@/features/cart/cart-drawer";
 import { useCurrency } from "@/features/currency/currency-context";
 import { cn } from "@/lib/cn";
-import { writeStored } from "@/lib/use-stored";
+import { useIsClient, useStored, writeStored } from "@/lib/use-stored";
 
-const COUNTRIES = [
-  "Nigeria",
-  "United States",
-  "Canada",
-  "United Kingdom",
-  "France",
-  "Germany",
-  "Ireland",
-  "Italy",
-  "Netherlands",
-  "Spain",
-];
+import { placeOrder, type Shortage } from "./actions";
+import type { Destination } from "./shipping";
 
-type Errors = Partial<Record<string, string>>;
+// One page, four short sections, nothing asked twice. Guests are first-class:
+// no account, no password. What costs money is visible before the button, and
+// the button says exactly what it charges.
 
-const REQUIRED: Record<string, string> = {
+const SAVED = "ach:checkout-details";
+const EASE = [0.16, 1, 0.3, 1] as const;
+
+type Details = {
+  email: string;
+  firstName: string;
+  lastName: string;
+  address1: string;
+  address2: string;
+  city: string;
+  region: string;
+  postal: string;
+  phone: string;
+  country: string;
+};
+
+const REQUIRED: Partial<Record<keyof Details, string>> = {
   email: "Enter your email so we can send your order code.",
   firstName: "Enter your first name.",
   lastName: "Enter your last name.",
   address1: "Enter your street address.",
   city: "Enter your city.",
   region: "Enter your state, province or region.",
-  phone: "Enter a phone number for the courier.",
+  phone: "Enter a phone number the courier can call.",
 };
 
-export function CheckoutForm() {
+function validate(name: string, value: string): string | undefined {
+  const v = value.trim();
+  const required = REQUIRED[name as keyof Details];
+  if (required && !v) return required;
+  if (name === "email" && !EMAIL_RE.test(v)) return "That email doesn't look right.";
+  if (name === "phone" && v.replace(/\D/g, "").length < 6) return "Enter a phone number the courier can call.";
+}
+
+export function CheckoutForm({ destinations }: { destinations: Destination[] }) {
+  const isClient = useIsClient();
+  const cart = useCart();
+  const savedRaw = useStored(SAVED);
+
+  // The bag lives in the browser, so the first paint can't know what's in it.
+  // Hold a quiet skeleton rather than flash "your bag is empty".
+  if (!isClient) return <Skeleton />;
+  if (cart.lines.length === 0) return <EmptyBag />;
+
+  const saved = savedRaw ? (JSON.parse(savedRaw) as Partial<Details>) : null;
+  return <Checkout destinations={destinations} saved={saved} />;
+}
+
+function Checkout({ destinations, saved }: { destinations: Destination[]; saved: Partial<Details> | null }) {
   const cart = useCart();
   const { format, currency } = useCurrency();
   const router = useRouter();
-  const [errors, setErrors] = useState<Errors>({});
-  const [createAccount, setCreateAccount] = useState(false);
-  const [billingSame, setBillingSame] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  const reduce = useReducedMotion();
+  const [pending, startTransition] = useTransition();
+
+  const [country, setCountry] = useState(() => {
+    const fallback = currency === "NGN" ? "NG" : "US";
+    const want = saved?.country ?? fallback;
+    return destinations.some((d) => d.code === want) ? want : (destinations[0]?.code ?? fallback);
+  });
+  const destination = destinations.find((d) => d.code === country);
+  const options = useMemo(() => destination?.options.filter((o) => o.currency === currency) ?? [], [destination, currency]);
+  const [chosenRate, setRateId] = useState<string>();
+  const rate = options.find((o) => o.id === chosenRate) ?? options[0];
+
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string>();
+  const [adjusted, setAdjusted] = useState<string[]>([]);
+  const [remember, setRemember] = useState(true);
+  const [marketing, setMarketing] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
 
-  if (cart.lines.length === 0 && !submitting) {
-    return (
-      <div className="flex flex-col items-center gap-6 py-32 text-center">
-        <p className="display text-[44px]">Your bag is empty.</p>
-        <p className="text-stone">Add something before you check out.</p>
-        <ButtonLink href="/shop" size="lg">
-          Shop the drop <ArrowRight />
-        </ButtonLink>
-      </div>
-    );
+  const shipping = rate?.amount ?? 0;
+  const total = cart.total + shipping;
+
+  function onBlur(e: React.FocusEvent<HTMLFormElement>) {
+    const el = e.target as unknown as HTMLInputElement;
+    if (!el.name || !(el.name in REQUIRED) || !el.value) return;
+    const msg = validate(el.name, el.value);
+    setErrors((prev) => withError(prev, el.name, msg));
   }
 
-  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+  function onInput(e: React.FormEvent<HTMLFormElement>) {
+    const name = (e.target as unknown as HTMLInputElement).name;
+    if (errors[name]) setErrors((prev) => withError(prev, name, undefined));
+  }
+
+  /** Brings the bag in line with what's actually left, and says what changed. */
+  function reconcile(shortages: Shortage[]) {
+    const notes: string[] = [];
+    for (const s of shortages) {
+      const line = cart.lines.find((l) => l.sku === s.sku);
+      if (!line) continue;
+      if (s.available <= 0) {
+        cart.remove(s.sku);
+        notes.push(`${line.product.name} in ${line.size} sold out, so we took it out of your bag.`);
+      } else {
+        cart.setQty(s.sku, s.available);
+        notes.push(`Only ${s.available} ${line.product.name} in ${line.size} left, so we updated your bag.`);
+      }
+    }
+    setAdjusted(notes);
+  }
+
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
-    const next: Errors = {};
-    for (const [k, msg] of Object.entries(REQUIRED)) if (!data[k]?.trim()) next[k] = msg;
-    if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) next.email = "That email doesn't look right.";
-    if (createAccount && (data.password ?? "").length < 8) next.password = "Use at least 8 characters.";
-    setErrors(next);
-    const first = Object.keys(next)[0];
-    if (first) {
-      document.getElementById(first)?.focus();
-      return;
-    }
 
-    // Preview: fake the round trip. Production: a Server Action creates the
-    // order (pending), opens a Bachs checkout session and redirects to it.
-    setSubmitting(true);
-    await new Promise((r) => setTimeout(r, 1200));
-    const code = `ACH-22-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
-    writeStored(
-      "ach:last-order",
-      JSON.stringify({
-        code,
+    const next: Record<string, string> = {};
+    for (const name of Object.keys(REQUIRED)) {
+      const msg = validate(name, data[name] ?? "");
+      if (msg) next[name] = msg;
+    }
+    if (!rate) next.rateId = "We don't deliver to this country in this currency yet.";
+    setErrors(next);
+    setFormError(undefined);
+    setAdjusted([]);
+    const first = Object.keys(next)[0];
+    if (first) return document.getElementById(first)?.focus();
+
+    startTransition(async () => {
+      const res = await placeOrder({
         email: data.email,
-        name: `${data.firstName} ${data.lastName}`,
-        address: [data.address1, data.address2, data.city, data.region, data.postal, data.country].filter(Boolean).join(", "),
-        lines: cart.lines.map((l) => ({ name: l.product.name, size: l.size, qty: l.qty, image: l.product.images[0].src, total: format(l.product.price[currency] * l.qty) })),
-        total: format(cart.total),
-      }),
-      "session",
-    );
-    cart.clear();
-    router.push(`/order/${code}`);
+        phone: data.phone,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        address1: data.address1,
+        address2: data.address2,
+        city: data.city,
+        region: data.region,
+        postal: data.postal,
+        country,
+        rateId: rate!.id,
+        currency,
+        promo: cart.promo?.code,
+        marketing,
+        lines: cart.lines.map((l) => ({ sku: l.sku, qty: l.qty })),
+      });
+
+      if (!res.ok) {
+        setFormError(res.error);
+        if (res.fields) {
+          setErrors(res.fields);
+          if (res.fields.promo) cart.clearPromo();
+          const f = Object.keys(res.fields)[0];
+          document.getElementById(f)?.focus();
+        }
+        if (res.shortages) reconcile(res.shortages);
+        document.getElementById("checkout-alert")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+        return;
+      }
+
+      if (remember) {
+        const keep: Details = {
+          email: data.email,
+          firstName: data.firstName,
+          lastName: data.lastName,
+          address1: data.address1,
+          address2: data.address2 ?? "",
+          city: data.city,
+          region: data.region,
+          postal: data.postal ?? "",
+          phone: data.phone,
+          country,
+        };
+        writeStored(SAVED, JSON.stringify(keep));
+      } else {
+        localStorage.removeItem(SAVED);
+      }
+      router.push(`/order/${res.code}`);
+      cart.clear();
+    });
   }
 
   const summary = (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <ul className="flex flex-col gap-4">
-        {cart.lines.map((l) => (
-          <li key={l.sku} className="flex items-center gap-4">
-            <div className="relative aspect-[4/5] w-16 shrink-0 bg-sand-2">
-              <Image src={l.product.images[0].src} alt="" fill sizes="64px" className="object-contain p-1" />
-              <span className="absolute -right-2 -top-2 grid size-5 place-items-center rounded-full bg-ink font-mono text-[10px] text-sand">{l.qty}</span>
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[14px] font-medium">{l.product.name}</p>
-              <p className="text-[12px] text-stone">Size {l.size}</p>
-            </div>
-            <span className="font-mono text-[13px]">{format(l.product.price[currency] * l.qty)}</span>
-          </li>
-        ))}
+        <AnimatePresence initial={false}>
+          {cart.lines.map((l) => (
+            <motion.li
+              key={l.sku}
+              layout
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.35, ease: EASE }}
+              className="flex items-center gap-4"
+            >
+              <div className="relative aspect-[4/5] w-16 shrink-0 bg-sand-2">
+                <Image src={l.product.images[0].src} alt="" fill sizes="64px" className="object-contain p-1" />
+                <span className="absolute -right-2 -top-2 grid size-5 place-items-center rounded-full bg-ink font-mono text-[10px] text-sand">{l.qty}</span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[14px] font-medium">{l.product.name}</p>
+                <p className="text-[12px] text-stone">
+                  {l.product.colour.name} · Size {l.size}
+                </p>
+              </div>
+              <span className="font-mono text-[13px]">{format(l.product.price[currency] * l.qty)}</span>
+            </motion.li>
+          ))}
+        </AnimatePresence>
       </ul>
-      <dl className="space-y-2 border-t border-ink/10 pt-5 text-[14px]">
+      <div className="border-t border-ink/10 pt-5">
+        <PromoField />
+      </div>
+      <dl className="space-y-2.5 border-t border-ink/10 pt-5 text-[14px]">
         <Row label="Subtotal" value={format(cart.subtotal)} />
-        {cart.promo && <Row label={`Discount (${cart.promo.code})`} value={`−${format(cart.discount)}`} accent />}
-        <Row label="Shipping" value="Next step" muted />
-        <div className="flex justify-between border-t border-ink/10 pt-3 text-[17px] font-medium">
-          <dt>Total</dt>
-          <dd className="font-mono">
-            <span className="mr-2 text-[11px] text-stone">{currency}</span>
-            {format(cart.total)}
+        {cart.promo && <Row label={`Discount · ${cart.promo.code}`} value={`−${format(cart.discount)}`} accent />}
+        <Row label={rate ? `Shipping · ${rate.name}` : "Shipping"} value={rate ? format(shipping) : "—"} />
+        <div className="flex items-baseline justify-between border-t border-ink/10 pt-4">
+          <dt className="text-[15px] font-medium">Total</dt>
+          <dd className="flex items-baseline gap-2">
+            <span className="font-mono text-[11px] text-stone">{currency}</span>
+            <Ticker value={format(total)} className="font-mono text-[22px] font-medium" />
           </dd>
         </div>
       </dl>
@@ -127,91 +242,192 @@ export function CheckoutForm() {
   );
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-20">
-      {/* Mobile: collapsible summary */}
+    <div className="grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-20">
+      {/* Mobile: the total is always visible; the detail is one tap away. */}
       <div className="border-y border-ink/10 lg:hidden">
-        <button onClick={() => setSummaryOpen((o) => !o)} aria-expanded={summaryOpen} className="flex h-14 w-full items-center justify-between text-[14px]">
+        <button
+          type="button"
+          onClick={() => setSummaryOpen((o) => !o)}
+          aria-expanded={summaryOpen}
+          aria-controls="mobile-summary"
+          className="flex h-14 w-full items-center justify-between text-[14px]"
+        >
           <span className="flex items-center gap-2">
-            {summaryOpen ? "Hide" : "Show"} order summary <ChevronDown className={cn("size-4 transition-transform", summaryOpen && "rotate-180")} />
+            {summaryOpen ? "Hide" : "Show"} order summary
+            <ChevronDown className={cn("size-4 transition-transform duration-300", summaryOpen && "rotate-180")} />
           </span>
-          <span className="font-mono">{format(cart.total)}</span>
+          <Ticker value={format(total)} className="font-mono" />
         </button>
         <AnimatePresence initial={false}>
           {summaryOpen && (
-            <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} className="overflow-hidden">
-              <div className="pb-6">{summary}</div>
+            <motion.div
+              id="mobile-summary"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.4, ease: EASE }}
+              className="overflow-hidden"
+            >
+              <div className="pb-6 pt-2">{summary}</div>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-12">
-        <Section n="01" title="Contact">
-          <Field id="email" label="Email" type="email" autoComplete="email" error={errors.email} />
-          <label className="flex items-center gap-3 text-[14px]">
-            <input type="checkbox" checked={createAccount} onChange={(e) => setCreateAccount(e.target.checked)} className="size-4 accent-ink" />
-            Create an account to track this order and save your address
-          </label>
-          <AnimatePresence initial={false}>
-            {createAccount && (
-              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                <Field id="password" label="Password" type="password" autoComplete="new-password" error={errors.password} hint="At least 8 characters." />
+      <form onSubmit={onSubmit} onBlur={onBlur} onInput={onInput} noValidate className="flex flex-col gap-12 lg:gap-14">
+        <div id="checkout-alert" aria-live="assertive" className="empty:hidden">
+          <AnimatePresence>
+            {(formError || adjusted.length > 0) && (
+              <motion.div
+                role="alert"
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.35, ease: EASE }}
+                className="border-l-2 border-danger bg-danger/5 px-5 py-4 text-[14px]"
+              >
+                {formError && <p className="font-medium">{formError}</p>}
+                {adjusted.length > 0 && (
+                  <ul className="mt-2 space-y-1 text-stone">
+                    {adjusted.map((n) => (
+                      <li key={n}>{n}</li>
+                    ))}
+                    <li className="pt-1 text-ink">Review your bag, then place your order again.</li>
+                  </ul>
+                )}
               </motion.div>
             )}
           </AnimatePresence>
-          <p className="text-[13px] text-stone">Checking out as a guest is fine. You’ll still get your order code by email.</p>
+        </div>
+
+        <Section n="01" title="Contact" delay={0}>
+          <Field
+            id="email"
+            label="Email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            defaultValue={saved?.email}
+            error={errors.email}
+            hint="Your order code and delivery updates go here. No account needed."
+          />
+          <Check label="Email me when the next drop lands" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} />
         </Section>
 
-        <Section n="02" title="Delivery">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="country" className="text-[13px] font-medium">Country</label>
-            <div className="relative">
-              <select id="country" name="country" autoComplete="country-name" className="h-12 w-full appearance-none border border-ink/15 bg-sand px-3 text-[15px] focus:border-ink focus:outline-none">
-                {COUNTRIES.map((c) => <option key={c}>{c}</option>)}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2" />
+        <Section n="02" title="Delivery" delay={0.06}>
+          <Select
+            id="country"
+            label="Country"
+            autoComplete="country"
+            value={country}
+            onChange={(e) => {
+              setCountry(e.target.value);
+              setRateId(undefined);
+            }}
+          >
+            {destinations.map((d) => (
+              <option key={d.code} value={d.code}>
+                {d.name}
+              </option>
+            ))}
+          </Select>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <Field id="firstName" label="First name" autoComplete="given-name" defaultValue={saved?.firstName} error={errors.firstName} />
+            <Field id="lastName" label="Last name" autoComplete="family-name" defaultValue={saved?.lastName} error={errors.lastName} />
+          </div>
+          <Field id="address1" label="Street address" autoComplete="address-line1" defaultValue={saved?.address1} error={errors.address1} />
+          <Field id="address2" label="Apartment, suite, etc. (optional)" autoComplete="address-line2" defaultValue={saved?.address2} />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+            <Field id="city" label="City" autoComplete="address-level2" defaultValue={saved?.city} error={errors.city} />
+            <Field id="region" label={regionLabel(country)} autoComplete="address-level1" defaultValue={saved?.region} error={errors.region} />
+            <Field id="postal" label={postalLabel(country)} autoComplete="postal-code" defaultValue={saved?.postal} className="col-span-2 sm:col-span-1" />
+          </div>
+          <Field id="phone" label="Phone" type="tel" autoComplete="tel" inputMode="tel" defaultValue={saved?.phone} error={errors.phone} hint="Only for the courier, on delivery day." />
+        </Section>
+
+        <Section n="03" title="Shipping" delay={0.12}>
+          {options.length === 0 ? (
+            <p id="rateId" tabIndex={-1} className="border border-dashed border-ink/20 p-4 text-[14px] text-stone">
+              We don’t deliver to {destination?.name ?? "this country"} in {currency} yet. Switch currency from the menu, or{" "}
+              <a href="/contact" className="underline underline-offset-4">
+                ask us
+              </a>
+              .
+            </p>
+          ) : (
+            <div role="radiogroup" aria-label="Delivery option" className="flex flex-col gap-3">
+              {options.map((o) => {
+                const on = o.id === rate?.id;
+                return (
+                  <label
+                    key={o.id}
+                    className={cn(
+                      "relative flex min-h-16 cursor-pointer items-center gap-4 border px-4 py-3 transition-colors duration-300",
+                      on ? "border-ink" : "border-ink/15 hover:border-ink/40",
+                    )}
+                  >
+                    <input type="radio" name="rateId" value={o.id} checked={on} onChange={() => setRateId(o.id)} className="sr-only" />
+                    <span className={cn("grid size-4 shrink-0 place-items-center rounded-full border", on ? "border-ink" : "border-ink/30")}>
+                      {on && <motion.span layoutId="rate-dot" className="size-2 rounded-full bg-ink" transition={{ type: "spring", stiffness: 500, damping: 35 }} />}
+                    </span>
+                    <span className="flex-1">
+                      <span className="block text-[14px] font-medium">{o.name}</span>
+                      <span className="block text-[13px] text-stone">{arrival(o.minDays, o.maxDays)}</span>
+                    </span>
+                    <span className="font-mono text-[13px]">{format(o.amount)}</span>
+                  </label>
+                );
+              })}
+              {errors.rateId && <p className="text-[12px] text-danger">{errors.rateId}</p>}
+            </div>
+          )}
+        </Section>
+
+        <Section n="04" title="Payment" delay={0.18}>
+          <div className="flex items-start gap-4 bg-sand-2 p-5 text-[14px]">
+            <LockIcon className="mt-0.5 size-4 shrink-0" />
+            <div className="space-y-1">
+              <p className="font-medium">Pay on our partner’s secure page</p>
+              <p className="text-stone">
+                Card, bank transfer or wallet. We hold your pieces for 30 minutes while you pay, and you come straight back here after.
+              </p>
             </div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field id="firstName" label="First name" autoComplete="given-name" error={errors.firstName} />
-            <Field id="lastName" label="Last name" autoComplete="family-name" error={errors.lastName} />
-          </div>
-          <Field id="address1" label="Street address" autoComplete="address-line1" error={errors.address1} />
-          <Field id="address2" label="Apartment, suite, etc. (optional)" autoComplete="address-line2" />
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Field id="city" label="City" autoComplete="address-level2" error={errors.city} />
-            <Field id="region" label="State / region" autoComplete="address-level1" error={errors.region} />
-            <Field id="postal" label="Postcode (optional)" autoComplete="postal-code" />
-          </div>
-          <Field id="phone" label="Phone" type="tel" autoComplete="tel" error={errors.phone} hint="For the courier only." />
+          <Check label="Save my details on this device for next time" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
         </Section>
 
-        <Section n="03" title="Shipping">
-          <div className="border border-dashed border-ink/20 p-4 text-[14px] text-stone">
-            Shipping options and delivery windows appear here once the client confirms zones and rates.
-          </div>
-        </Section>
-
-        <Section n="04" title="Payment">
-          <label className="flex items-center gap-3 text-[14px]">
-            <input type="checkbox" checked={billingSame} onChange={(e) => setBillingSame(e.target.checked)} className="size-4 accent-ink" />
-            Billing address is the same as delivery
-          </label>
-          {!billingSame && <p className="border border-dashed border-ink/20 p-4 text-[14px] text-stone">Billing address fields go here.</p>}
-          <p className="flex items-start gap-3 bg-sand-2 p-4 text-[14px]">
-            <LockIcon className="mt-0.5 size-4 shrink-0" />
-            You’ll pay on our payment partner’s secure page by card, bank transfer or wallet, then come straight back here.
+        <div className="flex flex-col gap-3">
+          <Button type="submit" size="lg" disabled={pending || !rate} className="w-full justify-between" aria-busy={pending}>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={pending ? "pending" : "idle"}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.25 }}
+              >
+                {pending ? "Holding your pieces…" : `Continue to payment · ${format(total)}`}
+              </motion.span>
+            </AnimatePresence>
+            {pending ? <Spinner /> : <ArrowRight />}
+            {pending && !reduce && <span className="absolute inset-y-0 -left-1/3 w-1/3 animate-sheen bg-gradient-to-r from-transparent via-white/15 to-transparent" />}
+          </Button>
+          <p className="text-center text-[12px] text-stone">
+            By continuing you agree to our{" "}
+            <a href="/terms" className="underline underline-offset-4">
+              terms
+            </a>{" "}
+            and{" "}
+            <a href="/privacy" className="underline underline-offset-4">
+              privacy policy
+            </a>
+            .
           </p>
-        </Section>
-
-        <Button type="submit" size="lg" disabled={submitting} className="w-full justify-between">
-          {submitting ? "Securing your order…" : `Continue to payment · ${format(cart.total)}`}
-          {!submitting && <ArrowRight />}
-        </Button>
+        </div>
       </form>
 
       <aside className="hidden lg:block">
-        <div className="sticky top-[96px] bg-sand-2/60 p-8">
+        <div className="sticky top-[104px] bg-sand-2/60 p-8">
           <p className="eyebrow mb-6 text-stone">Order summary</p>
           {summary}
         </div>
@@ -220,56 +436,92 @@ export function CheckoutForm() {
   );
 }
 
-function Section({ n, title, children }: { n: string; title: string; children: React.ReactNode }) {
+function withError(errors: Record<string, string>, name: string, msg: string | undefined) {
+  const next = { ...errors };
+  if (msg) next[name] = msg;
+  else delete next[name];
+  return next;
+}
+
+/** "Arrives Tue 17 – Mon 23 Dec": counted in business days from today. */
+function arrival(minDays: number, maxDays: number) {
+  const add = (n: number) => {
+    const d = new Date();
+    while (n > 0) {
+      d.setDate(d.getDate() + 1);
+      if (d.getDay() !== 0 && d.getDay() !== 6) n--;
+    }
+    return d;
+  };
+  const a = add(minDays);
+  const b = add(maxDays);
+  const day = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric" });
+  const month = new Intl.DateTimeFormat("en-GB", { month: "short" });
+  const sameMonth = a.getMonth() === b.getMonth();
+  return `Est. ${day.format(a)}${sameMonth ? "" : ` ${month.format(a)}`} – ${day.format(b)} ${month.format(b)}`;
+}
+
+const regionLabel = (c: string) => (c === "US" ? "State" : c === "CA" ? "Province" : c === "NG" ? "State" : "Region / county");
+const postalLabel = (c: string) => (c === "US" ? "ZIP code" : c === "NG" ? "Postcode (optional)" : "Postcode");
+
+function Section({ n, title, delay, children }: { n: string; title: string; delay: number; children: React.ReactNode }) {
+  const reduce = useReducedMotion();
   return (
-    <fieldset className="flex flex-col gap-4">
+    <motion.fieldset
+      initial={reduce ? false : { opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.7, delay, ease: EASE }}
+      className="flex flex-col gap-4"
+    >
       <legend className="mb-4 flex w-full items-baseline gap-4 border-b border-ink/10 pb-3">
         <span className="font-mono text-[12px] text-stone">{n}</span>
-        <span className="display text-[32px]">{title}</span>
+        <span className="display text-[28px] sm:text-[32px]">{title}</span>
       </legend>
       {children}
-    </fieldset>
+    </motion.fieldset>
   );
 }
 
-function Field({
-  id,
-  label,
-  error,
-  hint,
-  ...input
-}: { id: string; label: string; error?: string; hint?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
-  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
+function Row({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[13px] font-medium">
-        {label}
-      </label>
-      <input
-        id={id}
-        name={id}
-        aria-invalid={!!error}
-        aria-describedby={describedBy}
-        className={cn(
-          "h-12 border bg-sand px-3 text-[15px] transition-colors focus:outline-none",
-          error ? "border-danger" : "border-ink/15 focus:border-ink",
-        )}
-        {...input}
-      />
-      {error ? (
-        <p id={`${id}-error`} className="text-[12px] text-danger">{error}</p>
-      ) : hint ? (
-        <p id={`${id}-hint`} className="text-[12px] text-stone">{hint}</p>
-      ) : null}
+    <div className={cn("flex justify-between gap-4", accent && "text-verdigris-deep")}>
+      <dt className={accent ? "" : "text-stone"}>{label}</dt>
+      <dd className="font-mono">
+        <Ticker value={value} />
+      </dd>
     </div>
   );
 }
 
-function Row({ label, value, muted, accent }: { label: string; value: string; muted?: boolean; accent?: boolean }) {
+function Spinner() {
+  return <span aria-hidden="true" className="size-4 animate-spin rounded-full border-[1.5px] border-sand/30 border-t-sand" />;
+}
+
+function EmptyBag() {
   return (
-    <div className={cn("flex justify-between", accent && "text-verdigris-deep")}>
-      <dt className={accent ? "" : "text-stone"}>{label}</dt>
-      <dd className={muted ? "text-stone" : "font-mono"}>{value}</dd>
+    <div className="flex flex-col items-center gap-6 py-28 text-center">
+      <p className="display text-[44px]">Your bag is empty.</p>
+      <p className="max-w-sm text-stone">Pieces you add stay in your bag on this device until you’re ready.</p>
+      <ButtonLink href="/shop" size="lg">
+        Shop the collection <ArrowRight />
+      </ButtonLink>
+    </div>
+  );
+}
+
+function Skeleton() {
+  return (
+    <div aria-hidden="true" className="grid animate-pulse gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-20">
+      <div className="flex flex-col gap-6">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex flex-col gap-3">
+            <div className="h-9 w-40 bg-sand-2" />
+            <div className="h-12 bg-sand-2/70" />
+            <div className="h-12 bg-sand-2/70" />
+          </div>
+        ))}
+      </div>
+      <div className="hidden h-96 bg-sand-2/60 lg:block" />
     </div>
   );
 }

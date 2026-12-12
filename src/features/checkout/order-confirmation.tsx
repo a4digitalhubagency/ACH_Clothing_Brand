@@ -2,94 +2,326 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 
-import { ArrowRight, ButtonLink } from "@/components/ui/button";
+import { ArrowRight, Button, ButtonLink } from "@/components/ui/button";
 import { CheckIcon } from "@/components/ui/icons";
-import { useStored } from "@/lib/use-stored";
+import { useCart } from "@/features/cart/cart-context";
+import { cn } from "@/lib/cn";
 
-type Snapshot = {
+// The page a buyer comes back to: after paying, from the email, a week later
+// asking "where is it?". It answers that question first, in one line, then
+// shows the detail. Amounts arrive pre-formatted in the order's own currency,
+// whatever currency the visitor is browsing in now.
+
+export type OrderViewModel = {
   code: string;
+  status: "PENDING_PAYMENT" | "PAID" | "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
   email: string;
+  createdAt: string;
+  paidAt: string | null;
+  holdUntil: string | null;
   name: string;
   address: string;
-  lines: Array<{ name: string; size: string; qty: number; image: string; total: string }>;
+  shippingMethod: string | null;
+  trackingUrl: string | null;
+  trackingNumber: string | null;
+  lines: Array<{ sku: string; slug: string | null; name: string; size: string; colour: string; qty: number; image: string | null; total: string }>;
+  subtotal: string;
+  discount: string | null;
+  shipping: string;
   total: string;
+  currency: string;
 };
 
-// Preview: reads the snapshot the checkout left in sessionStorage.
-// Production: a server page that loads the order by code for its owner.
-export function OrderConfirmation({ code }: { code: string }) {
-  const reduce = useReducedMotion();
-  const raw = useStored("ach:last-order", "session");
-  const order = useMemo(() => {
-    if (!raw) return null;
-    const o = JSON.parse(raw) as Snapshot;
-    return o.code === code ? o : null;
-  }, [raw, code]);
+const EASE = [0.16, 1, 0.3, 1] as const;
+const STEPS = ["Placed", "Paid", "Packed", "Shipped", "Delivered"] as const;
+const STEP_OF: Partial<Record<OrderViewModel["status"], number>> = { PENDING_PAYMENT: 0, PAID: 1, PROCESSING: 2, SHIPPED: 3, DELIVERED: 4 };
+
+export function OrderView({ order }: { order: OrderViewModel }) {
+  const remaining = useCountdown(order.status === "PENDING_PAYMENT" ? order.holdUntil : null);
+  const expired = order.status === "CANCELLED" || (order.status === "PENDING_PAYMENT" && remaining === 0);
 
   return (
-    <div className="grid gap-16 lg:grid-cols-[1fr_1fr] lg:items-center">
-      <div className="relative mx-auto aspect-square w-[min(80vw,460px)] [perspective:1200px]">
-        <motion.div
-          initial={reduce ? false : { rotateY: -540, scale: 0.6, opacity: 0 }}
-          animate={{ rotateY: 0, scale: 1, opacity: 1 }}
-          transition={{ duration: 2.2, ease: [0.16, 1, 0.3, 1] }}
-          className="relative size-full overflow-hidden rounded-full shadow-[0_60px_120px_rgb(0_0_0/0.6),0_0_0_1px_rgb(199_204_200/0.25)]"
-        >
-          <Image src="/brand/coin.png" alt="The ACH coin" fill sizes="460px" className="object-cover" priority />
-          <span className="absolute inset-y-0 -left-1/4 w-1/2 animate-sheen bg-gradient-to-r from-transparent via-white/25 to-transparent mix-blend-overlay" />
-        </motion.div>
+    <div className="grid gap-16 lg:grid-cols-[0.9fr_1.1fr] lg:items-start lg:gap-24">
+      {/* Phones lead with the answer; the still life is for wide screens. */}
+      <div className="hidden lg:sticky lg:top-[150px] lg:block">
+        <StillLife lines={order.lines} dim={expired} />
       </div>
 
-      <div className="flex flex-col gap-8">
-        <p className="eyebrow flex items-center gap-2 text-verdigris">
-          <CheckIcon className="size-4" /> Order placed
-        </p>
-        <div>
-          <p className="eyebrow text-mist">Your strike number</p>
-          <motion.p
-            initial={reduce ? false : { opacity: 0, letterSpacing: "0.5em" }}
-            animate={{ opacity: 1, letterSpacing: "0.12em" }}
-            transition={{ delay: 1.2, duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
-            className="mt-3 font-mono text-[clamp(30px,4vw,52px)] font-medium"
-          >
-            {code}
-          </motion.p>
-          <p className="mt-4 max-w-md text-[15px] text-mist">
-            Keep this code. It’s on its way to {order?.email ?? "your inbox"} with everything you ordered and when to expect it.
-          </p>
+      <div className="flex flex-col gap-12">
+        <Headline order={order} remaining={remaining} expired={expired} />
+
+        {!expired && order.status !== "REFUNDED" && <Timeline step={STEP_OF[order.status] ?? 0} />}
+
+        <Items order={order} />
+
+        <div className="grid gap-8 border-t border-sand/10 pt-8 text-[14px] sm:grid-cols-2">
+          <div>
+            <p className="eyebrow mb-3 text-mist">Delivering to</p>
+            <p>{order.name}</p>
+            <p className="text-mist">{order.address}</p>
+          </div>
+          <div>
+            <p className="eyebrow mb-3 text-mist">Method</p>
+            <p>{order.shippingMethod ?? "Standard"}</p>
+            {order.trackingUrl ? (
+              <a href={order.trackingUrl} target="_blank" rel="noreferrer" className="text-verdigris underline underline-offset-4">
+                Track {order.trackingNumber ?? "parcel"}
+              </a>
+            ) : (
+              <p className="text-mist">Tracking appears here once it ships.</p>
+            )}
+          </div>
         </div>
 
-        {order && (
-          <div className="border-t border-sand/10 pt-6">
-            <ul className="flex flex-col gap-4">
-              {order.lines.map((l) => (
-                <li key={l.name + l.size} className="flex items-center gap-4">
-                  <div className="relative aspect-[4/5] w-14 shrink-0 bg-sand-2">
-                    <Image src={l.image} alt="" fill sizes="56px" className="object-contain p-1" />
-                  </div>
-                  <p className="flex-1 text-[14px]">
-                    {l.name} <span className="text-mist">· Size {l.size} · ×{l.qty}</span>
-                  </p>
-                  <span className="font-mono text-[13px]">{l.total}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-5 flex justify-between border-t border-sand/10 pt-4 text-[16px] font-medium">
-              <span>Total paid</span>
-              <span className="font-mono">{order.total}</span>
-            </div>
-            <p className="mt-5 text-[13px] text-mist">
-              Shipping to {order.name}, {order.address}
-            </p>
-          </div>
-        )}
-
-        <ButtonLink href="/shop" variant="light" size="lg" className="self-start">
-          Keep shopping <ArrowRight />
-        </ButtonLink>
+        <div className="flex flex-col gap-4 border-t border-sand/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
+          <p className="max-w-sm text-[13px] text-mist">
+            Questions about this order? Write to us and quote <span className="font-mono text-sand">{order.code}</span>. A person replies.
+          </p>
+          {expired ? <RebuildBag lines={order.lines} /> : (
+            <ButtonLink href="/shop" variant="ghost-light" className="self-start">
+              Keep browsing <ArrowRight />
+            </ButtonLink>
+          )}
+        </div>
       </div>
     </div>
   );
 }
+
+function Headline({ order, remaining, expired }: { order: OrderViewModel; remaining: number | null; expired: boolean }) {
+  const reduce = useReducedMotion();
+  let eyebrow: React.ReactNode;
+  let title: string;
+  let body: React.ReactNode;
+
+  if (expired) {
+    eyebrow = "Hold ended";
+    title = "These pieces went back on the rail.";
+    body = "Payment didn’t come through in time, so nothing was charged and the stock was released. If they’re still there, you can put them straight back in your bag.";
+  } else if (order.status === "PENDING_PAYMENT") {
+    eyebrow = (
+      <>
+        <span className="relative flex size-2">
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-verdigris opacity-60" />
+          <span className="relative inline-flex size-2 rounded-full bg-verdigris" />
+        </span>
+        Held for you · {remaining == null ? "—" : clock(remaining)}
+      </>
+    );
+    title = "Your pieces are set aside.";
+    body = (
+      <>
+        Nobody else can buy them while you pay. Payment opens on our partner’s secure page, and your order code goes to{" "}
+        <span className="text-sand">{order.email}</span> the moment it clears.
+      </>
+    );
+  } else if (order.status === "REFUNDED") {
+    eyebrow = "Refunded";
+    title = "Your refund is on its way.";
+    body = "It goes back to the way you paid. Banks usually take 5–10 business days to show it.";
+  } else if (order.status === "SHIPPED") {
+    eyebrow = (
+      <>
+        <CheckIcon className="size-4" /> On its way
+      </>
+    );
+    title = "It’s with the courier.";
+    body = "Follow it with the tracking link below. Someone needs to be in to sign for it.";
+  } else if (order.status === "DELIVERED") {
+    eyebrow = (
+      <>
+        <CheckIcon className="size-4" /> Delivered
+      </>
+    );
+    title = "Wear it well.";
+    body = "If anything isn’t right, write to us within 14 days and we’ll sort it.";
+  } else {
+    eyebrow = (
+      <>
+        <CheckIcon className="size-4" /> Order confirmed
+      </>
+    );
+    title = "It’s yours.";
+    body = (
+      <>
+        A receipt is on its way to <span className="text-sand">{order.email}</span>. We’ll write again when it ships.
+      </>
+    );
+  }
+
+  return (
+    <div>
+      <p className={cn("eyebrow flex items-center gap-2", expired ? "text-mist" : "text-verdigris")}>{eyebrow}</p>
+      <h1 className="display mt-5 text-[clamp(44px,5.6vw,84px)] leading-[0.95]">{title}</h1>
+      <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-mist">{body}</p>
+      <div className="mt-8">
+        <p className="eyebrow text-mist">Order code</p>
+        <motion.p
+          initial={reduce ? false : { opacity: 0, letterSpacing: "0.45em" }}
+          animate={{ opacity: 1, letterSpacing: "0.12em" }}
+          transition={{ delay: 0.5, duration: 1.2, ease: EASE }}
+          className="mt-2 font-mono text-[clamp(26px,3.4vw,44px)] font-medium"
+        >
+          {order.code}
+        </motion.p>
+      </div>
+    </div>
+  );
+}
+
+function Timeline({ step }: { step: number }) {
+  const reduce = useReducedMotion();
+  const pct = (step / (STEPS.length - 1)) * 100;
+  return (
+    <div aria-label={`Progress: ${STEPS[step]}`}>
+      <div className="relative h-px bg-sand/15">
+        <motion.div
+          className="absolute inset-y-0 left-0 bg-verdigris"
+          initial={reduce ? false : { width: 0 }}
+          animate={{ width: `${pct}%` }}
+          transition={{ delay: 0.4, duration: 1.4, ease: EASE }}
+        />
+      </div>
+      <ol className="mt-4 grid grid-cols-5 text-[10px] uppercase tracking-[0.14em] sm:text-[11px]">
+        {STEPS.map((s, i) => (
+          <li key={s} className={cn("flex flex-col gap-2", i === 0 ? "items-start" : i === STEPS.length - 1 ? "items-end" : "items-center", i <= step ? "text-sand" : "text-mist/60")}>
+            <span className={cn("-mt-[21px] size-[9px] rounded-full border", i <= step ? "border-verdigris bg-verdigris" : "border-sand/30 bg-ink")} />
+            {/* Five labels don't fit a phone; it names where the order is now. */}
+            <span className={cn(i !== step && "hidden sm:inline")}>{s}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function Items({ order }: { order: OrderViewModel }) {
+  return (
+    <div className="border-t border-sand/10 pt-8">
+      <ul className="flex flex-col gap-4">
+        {order.lines.map((l, i) => (
+          <motion.li
+            key={l.sku}
+            initial={{ opacity: 0, x: 16 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.3 + i * 0.08, duration: 0.6, ease: EASE }}
+            className="flex items-center gap-4"
+          >
+            <div className="relative aspect-[4/5] w-14 shrink-0 bg-sand-2">
+              {l.image && <Image src={l.image} alt="" fill sizes="56px" className="object-contain p-1" />}
+            </div>
+            <p className="flex-1 text-[14px]">
+              {l.name}
+              <span className="block text-[12px] text-mist">
+                {l.colour} · Size {l.size} · ×{l.qty}
+              </span>
+            </p>
+            <span className="font-mono text-[13px]">{l.total}</span>
+          </motion.li>
+        ))}
+      </ul>
+      <dl className="mt-6 space-y-2 border-t border-sand/10 pt-5 text-[14px]">
+        <div className="flex justify-between text-mist">
+          <dt>Subtotal</dt>
+          <dd className="font-mono">{order.subtotal}</dd>
+        </div>
+        {order.discount && (
+          <div className="flex justify-between text-verdigris">
+            <dt>Discount</dt>
+            <dd className="font-mono">−{order.discount}</dd>
+          </div>
+        )}
+        <div className="flex justify-between text-mist">
+          <dt>Shipping</dt>
+          <dd className="font-mono">{order.shipping}</dd>
+        </div>
+        <div className="flex items-baseline justify-between border-t border-sand/10 pt-3 text-[16px] font-medium">
+          <dt>{order.status === "PENDING_PAYMENT" || order.status === "CANCELLED" ? "Total" : "Total paid"}</dt>
+          <dd className="font-mono">
+            <span className="mr-2 text-[11px] text-mist">{order.currency}</span>
+            {order.total}
+          </dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
+function RebuildBag({ lines }: { lines: OrderViewModel["lines"] }) {
+  const cart = useCart();
+  const [done, setDone] = useState(false);
+  const usable = lines.filter((l) => l.slug);
+  if (usable.length === 0) return null;
+  return (
+    <Button
+      variant="light"
+      onClick={() => {
+        for (const l of usable) cart.add({ sku: l.sku, slug: l.slug!, size: l.size, qty: l.qty });
+        setDone(true);
+        cart.open();
+      }}
+      className="self-start"
+    >
+      {done ? "Back in your bag" : "Put them back in my bag"} {done ? <CheckIcon className="size-4" /> : <ArrowRight />}
+    </Button>
+  );
+}
+
+/** The pieces themselves, laid out like a shop window: the first large, the rest tucked in front. */
+function StillLife({ lines, dim }: { lines: OrderViewModel["lines"]; dim: boolean }) {
+  const reduce = useReducedMotion();
+  const shots = lines.filter((l) => l.image).slice(0, 3);
+  if (shots.length === 0) return null;
+  const [lead, ...rest] = shots;
+  return (
+    <motion.div
+      initial={reduce ? false : { opacity: 0, y: 24 }}
+      animate={{ opacity: dim ? 0.5 : 1, y: 0 }}
+      transition={{ duration: 1.1, ease: EASE }}
+      className={cn("relative aspect-[4/5] bg-ink-2", dim && "grayscale")}
+    >
+      <motion.div
+        initial={reduce ? false : { scale: 1.06 }}
+        animate={{ scale: 1 }}
+        transition={{ duration: 1.8, ease: EASE }}
+        className="absolute inset-0"
+      >
+        <Image src={lead.image!} alt="" fill sizes="(min-width: 1024px) 40vw, 0px" className="object-contain p-[12%]" priority />
+      </motion.div>
+      {rest.map((l, i) => (
+        <motion.div
+          key={l.sku}
+          initial={reduce ? false : { opacity: 0, x: 24 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.5 + i * 0.12, duration: 0.9, ease: EASE }}
+          className="absolute bottom-5 aspect-[4/5] w-[26%] bg-sand-2 shadow-[0_24px_48px_rgb(0_0_0/0.35)]"
+          style={{ right: `${5 + i * 28}%` }}
+        >
+          <Image src={l.image!} alt="" fill sizes="160px" className="object-contain p-2" />
+        </motion.div>
+      ))}
+      <p className="absolute left-5 top-5 font-mono text-[11px] uppercase tracking-[0.14em] text-mist">
+        {lines.reduce((n, l) => n + l.qty, 0)} {lines.reduce((n, l) => n + l.qty, 0) === 1 ? "piece" : "pieces"}
+      </p>
+    </motion.div>
+  );
+}
+
+/** Seconds left until `until`, ticking each second; null before mount or without a deadline. */
+function useCountdown(until: string | null) {
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    if (!until) return;
+    const end = new Date(until).getTime();
+    const tick = () => setLeft(Math.max(0, Math.round((end - Date.now()) / 1000)));
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [until]);
+  return left;
+}
+
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
