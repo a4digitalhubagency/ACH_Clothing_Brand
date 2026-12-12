@@ -20,13 +20,14 @@ import { useIsClient, useStored, writeStored } from "@/lib/use-stored";
 
 import { placeOrder, type Shortage } from "./actions";
 import type { Destination } from "./shipping";
+import { EASE } from "@/lib/motion";
+import { usePaymentHandoff } from "@/features/payments/handoff";
 
 // One page, four short sections, nothing asked twice. Guests are first-class:
 // no account, no password. What costs money is visible before the button, and
 // the button says exactly what it charges.
 
 const SAVED = "ach:checkout-details";
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 type Details = {
   email: string;
@@ -63,17 +64,32 @@ export function CheckoutForm({ destinations }: { destinations: Destination[] }) 
   const isClient = useIsClient();
   const cart = useCart();
   const savedRaw = useStored(SAVED);
+  // Lives up here: placing the order empties the bag, which swaps the form for
+  // the empty state, and the hand-off has to outlast that.
+  const handoff = usePaymentHandoff();
 
   // The bag lives in the browser, so the first paint can't know what's in it.
   // Hold a quiet skeleton rather than flash "your bag is empty".
   if (!isClient) return <Skeleton />;
-  if (cart.lines.length === 0) return <EmptyBag />;
 
   const saved = savedRaw ? (JSON.parse(savedRaw) as Partial<Details>) : null;
-  return <Checkout destinations={destinations} saved={saved} />;
+  return (
+    <>
+      {handoff.overlay}
+      {cart.lines.length === 0 ? <EmptyBag /> : <Checkout destinations={destinations} saved={saved} onPay={handoff.go} />}
+    </>
+  );
 }
 
-function Checkout({ destinations, saved }: { destinations: Destination[]; saved: Partial<Details> | null }) {
+function Checkout({
+  destinations,
+  saved,
+  onPay,
+}: {
+  destinations: Destination[];
+  saved: Partial<Details> | null;
+  onPay: ReturnType<typeof usePaymentHandoff>["go"];
+}) {
   const cart = useCart();
   const { format, currency, setCurrency } = useCurrency();
   const router = useRouter();
@@ -209,9 +225,11 @@ function Checkout({ destinations, saved }: { destinations: Destination[]; saved:
       } else {
         localStorage.removeItem(SAVED);
       }
+      // Captured before the bag empties, so the hand-off shows what's being paid.
+      const amount = format(total);
       cart.clear();
       // A hosted payment page is a full navigation; the order page is ours.
-      if (res.payUrl) window.location.assign(res.payUrl);
+      if (res.payUrl) onPay({ url: res.payUrl, amount, code: res.code });
       else router.push(`/order/${res.code}`);
     });
   }
@@ -262,7 +280,7 @@ function Checkout({ destinations, saved }: { destinations: Destination[]; saved:
   );
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-20">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-20">
       {/* Mobile: the total is always visible; the detail is one tap away. */}
       <div className="border-y border-ink/10 lg:hidden">
         <button

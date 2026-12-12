@@ -35,7 +35,18 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.dataset.currency = currency;
   }, [currency]);
 
-  const setCurrency = useCallback((c: Currency) => writeStored(KEY, c), []);
+  const setCurrency = useCallback(
+    (c: Currency) => {
+      if (c !== currency) {
+        // Marks the switch so CSS can resolve the new prices in (see globals.css).
+        const root = document.documentElement;
+        root.dataset.currencySwitching = "";
+        window.setTimeout(() => delete root.dataset.currencySwitching, 600);
+      }
+      writeStored(KEY, c);
+    },
+    [currency],
+  );
 
   const format = useCallback(
     (price: PriceSet | number) => formatMoney(typeof price === "number" ? price : price[currency], currency),

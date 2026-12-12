@@ -10,6 +10,8 @@ import { CheckIcon } from "@/components/ui/icons";
 import { useCart } from "@/features/cart/cart-context";
 import { payForOrder, requestOrderLink } from "@/features/orders/actions";
 import { cn } from "@/lib/cn";
+import { DURATION, EASE, SPRING } from "@/lib/motion";
+import { usePaymentHandoff } from "@/features/payments/handoff";
 
 // The page a buyer comes back to: after paying, from the email, a week later
 // asking "where is it?". It answers that question first, in one line, then
@@ -36,7 +38,6 @@ export type OrderViewModel = {
   currency: string;
 };
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 const STEPS = ["Placed", "Paid", "Packed", "Shipped", "Delivered"] as const;
 const STEP_OF: Partial<Record<OrderViewModel["status"], number>> = { PENDING_PAYMENT: 0, PAID: 1, PROCESSING: 2, SHIPPED: 3, DELIVERED: 4 };
 
@@ -52,7 +53,7 @@ export function OrderView({ order, notice }: { order: OrderViewModel; notice?: N
   const expired = order.status === "CANCELLED" || (pending && remaining === 0 && !confirming);
 
   return (
-    <div className="grid gap-16 lg:grid-cols-[0.9fr_1.1fr] lg:items-start lg:gap-24">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-16 lg:grid-cols-[0.9fr_1.1fr] lg:items-start lg:gap-24">
       {/* Phones lead with the answer; the still life is for wide screens. */}
       <div className="hidden lg:sticky lg:top-[150px] lg:block">
         <StillLife lines={order.lines} dim={expired} />
@@ -74,7 +75,7 @@ export function OrderView({ order, notice }: { order: OrderViewModel; notice?: N
 
         {pending && !expired && !confirming && <PayButton code={order.code} total={order.total} />}
 
-        {!expired && order.status !== "REFUNDED" && <Timeline step={STEP_OF[order.status] ?? 0} />}
+        {!expired && order.status !== "REFUNDED" && <Timeline step={STEP_OF[order.status] ?? 0} reaching={confirming} />}
 
         <Items order={order} />
 
@@ -182,11 +183,7 @@ function Headline({
     title = "Wear it well.";
     body = "If anything isn’t right, write to us and quote your order code.";
   } else {
-    eyebrow = (
-      <>
-        <CheckIcon className="size-4" /> Order confirmed
-      </>
-    );
+    eyebrow = "Order confirmed";
     title = "It’s yours.";
     body = (
       <>
@@ -195,8 +192,10 @@ function Headline({
     );
   }
 
+  const paid = order.status === "PAID" || order.status === "PROCESSING";
   return (
     <div>
+      {paid && <Seal />}
       <p className={cn("eyebrow flex items-center gap-2", expired ? "text-mist" : "text-verdigris")}>{eyebrow}</p>
       <h1 className="display mt-5 text-[clamp(44px,5.6vw,84px)] leading-[0.95]">{title}</h1>
       <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-mist">{body}</p>
@@ -215,9 +214,34 @@ function Headline({
   );
 }
 
-function Timeline({ step }: { step: number }) {
+/** `reaching`: waiting on the next step (payment confirming), so the line toward it is live. */
+/** The moment it's paid: a ring closes and a check is drawn. Every screen size, so phones get it too. */
+function Seal() {
   const reduce = useReducedMotion();
-  const pct = (step / (STEPS.length - 1)) * 100;
+  const draw = (delay: number, duration: number) =>
+    reduce ? { initial: false as const } : { initial: { pathLength: 0 }, animate: { pathLength: 1 }, transition: { delay, duration, ease: EASE } };
+  return (
+    <motion.div
+      initial={reduce ? false : { scale: 0.6, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      transition={{ ...SPRING.land, delay: 0.1 }}
+      className="mb-8 size-14 text-verdigris"
+      aria-hidden
+    >
+      <svg viewBox="0 0 56 56" fill="none" stroke="currentColor" className="size-full -rotate-90">
+        <motion.circle cx="28" cy="28" r="27" strokeWidth="1" {...draw(0.15, DURATION.enter)} />
+      </svg>
+      <svg viewBox="0 0 56 56" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="-mt-14 size-full">
+        <motion.path d="M19 28.5l6 6 12-13" {...draw(0.6, DURATION.base)} />
+      </svg>
+    </motion.div>
+  );
+}
+
+function Timeline({ step, reaching = false }: { step: number; reaching?: boolean }) {
+  const reduce = useReducedMotion();
+  const seg = 100 / (STEPS.length - 1);
+  const pct = step * seg;
   return (
     <div aria-label={`Progress: ${STEPS[step]}`}>
       <div className="relative h-px bg-sand/15">
@@ -227,11 +251,18 @@ function Timeline({ step }: { step: number }) {
           animate={{ width: `${pct}%` }}
           transition={{ delay: 0.4, duration: 1.4, ease: EASE }}
         />
+        {reaching && (
+          <span className="absolute -inset-y-px overflow-hidden" style={{ left: `${pct}%`, width: `${seg}%` }} aria-hidden>
+            <span className="absolute inset-y-0 w-2/5 rounded-full animate-travel bg-gradient-to-r from-transparent via-verdigris to-transparent motion-reduce:hidden" />
+          </span>
+        )}
       </div>
       <ol className="mt-4 grid grid-cols-5 text-[10px] uppercase tracking-[0.14em] sm:text-[11px]">
         {STEPS.map((s, i) => (
           <li key={s} className={cn("flex flex-col gap-2", i === 0 ? "items-start" : i === STEPS.length - 1 ? "items-end" : "items-center", i <= step ? "text-sand" : "text-mist/60")}>
-            <span className={cn("-mt-[21px] size-[9px] rounded-full border", i <= step ? "border-verdigris bg-verdigris" : "border-sand/30 bg-ink")} />
+            <span className={cn("relative -mt-[21px] size-[9px] rounded-full border", i <= step ? "border-verdigris bg-verdigris" : reaching && i === step + 1 ? "border-verdigris bg-ink" : "border-sand/30 bg-ink")}>
+              {reaching && i === step + 1 && <span className="absolute -inset-px animate-pin-ping rounded-full bg-verdigris motion-reduce:hidden" />}
+            </span>
             {/* Five labels don't fit a phone; it names where the order is now. */}
             <span className={cn(i !== step && "hidden sm:inline")}>{s}</span>
           </li>
@@ -356,8 +387,10 @@ function StillLife({ lines, dim }: { lines: OrderViewModel["lines"]; dim: boolea
 function PayButton({ code, total }: { code: string; total: string }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string>();
+  const handoff = usePaymentHandoff();
   return (
     <div className="flex flex-col gap-3">
+      {handoff.overlay}
       <Button
         variant="light"
         size="lg"
@@ -365,8 +398,10 @@ function PayButton({ code, total }: { code: string; total: string }) {
         aria-busy={pending}
         onClick={() =>
           start(async () => {
+            setError(undefined);
             const res = await payForOrder(code);
-            if (res?.error) setError(res.error);
+            if (res.ok) handoff.go({ url: res.url, amount: total, code });
+            else setError(res.error);
           })
         }
         className="w-full justify-between sm:w-auto sm:self-start"

@@ -16,6 +16,7 @@ import { readGeo } from "@/lib/geo";
 import { formatMoney } from "@/lib/money";
 import { useIsClient } from "@/lib/use-stored";
 
+import { DURATION, EASE } from "@/lib/motion";
 import { requestStockAlert } from "../actions";
 import type { Product } from "../types";
 
@@ -259,7 +260,7 @@ function NotifyMe({ sku, size }: { sku: string; size: string }) {
           aria-invalid={!!error}
           aria-describedby={error ? "notify-error" : undefined}
           onChange={() => setError("")}
-          className={cn("h-12 min-w-0 flex-1 border bg-sand px-3 text-[16px] focus:outline-none", error ? "border-danger" : "border-ink/15 focus:border-ink")}
+          className={cn("h-12 w-full min-w-0 flex-1 border bg-sand px-3 text-[16px] focus:outline-none", error ? "border-danger" : "border-ink/15 focus:border-ink")}
         />
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : "Notify me"}
@@ -275,41 +276,56 @@ function NotifyMe({ sku, size }: { sku: string; size: string }) {
 }
 
 /**
- * "Delivery to Nigeria · Tue 15 – Fri 18 Dec · ₦5,000": the answer to the
- * question people scroll to the bottom of a product page for. Country from
- * the visitor's location, else their currency; honest when we don't ship there.
+ * Delivery to the visitor's country, with dates: the answer to the question
+ * people scroll to the bottom of a product page for. Country from their
+ * location, else their currency; honest when we don't ship there. Every state
+ * uses the same panel, so nothing jumps when it fills in after hydration.
  */
 function DeliveryLine({ destinations }: { destinations: Destination[] }) {
   const isClient = useIsClient();
   const { currency } = useCurrency();
-  const generic = (
-    <p className="flex items-start gap-2 text-[13px] text-stone">
-      <TruckIcon className="mt-px size-4 shrink-0" /> Ships to Nigeria, the US, Canada and Europe.
-    </p>
-  );
-  if (!isClient) return generic;
+  const reach = "Nigeria, the US, Canada and Europe";
 
-  const geo = readGeo();
-  const byCurrency = currency === "NGN" ? "NG" : "US";
-  const dest = destinations.find((d) => d.code === (geo ?? byCurrency));
-  if (geo && !dest) {
-    const name = new Intl.DisplayNames(["en"], { type: "region" }).of(geo) ?? geo;
-    return (
-      <p className="flex items-start gap-2 text-[13px] text-stone">
-        <TruckIcon className="mt-px size-4 shrink-0" /> We don’t deliver to {name} yet. We ship to Nigeria, the US, Canada and Europe.
-      </p>
-    );
+  let eyebrow = "Delivery";
+  let headline: React.ReactNode = <span className="text-stone">Ships to {reach}</span>;
+  let detail: React.ReactNode = "Dates and cost for your country at checkout.";
+
+  if (isClient) {
+    const geo = readGeo();
+    const dest = destinations.find((d) => d.code === (geo ?? (currency === "NGN" ? "NG" : "US")));
+    const option = dest?.options.find((o) => o.currency === currency);
+    if (geo && !dest) {
+      const name = new Intl.DisplayNames(["en"], { type: "region" }).of(geo) ?? geo;
+      eyebrow = `Delivery to ${name}`;
+      headline = <span className="text-stone">Not yet, sorry</span>;
+      detail = `We ship to ${reach}.`;
+    } else if (dest && option) {
+      eyebrow = `Delivery to ${dest.name}`;
+      headline = arrivalWindow(option.minDays, option.maxDays);
+      detail = (
+        <>
+          {option.name} · <span className="font-mono text-ink">{formatMoney(option.amount, option.currency)}</span>
+        </>
+      );
+    }
   }
-  const option = dest?.options.find((o) => o.currency === currency);
-  if (!dest || !option) return generic;
 
   return (
-    <p className="flex items-start gap-2 text-[13px]">
-      <TruckIcon className="mt-px size-4 shrink-0 text-stone" />
-      <span>
-        Delivery to {dest.name} · <span className="font-medium">{arrivalWindow(option.minDays, option.maxDays)}</span>
-        <span className="text-stone"> · {formatMoney(option.amount, option.currency)}</span>
-      </span>
-    </p>
+    <div className="flex items-start gap-4 border border-ink/10 bg-sand-2/60 px-4 py-4">
+      <TruckIcon className="mt-0.5 size-5 shrink-0 text-verdigris-deep" />
+      <div className="min-w-0">
+        <p className="eyebrow text-[10px] text-stone">{eyebrow}</p>
+        <motion.p
+          key={String(headline)}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: DURATION.base, ease: EASE }}
+          className="display mt-1.5 text-[24px] leading-none"
+        >
+          {headline}
+        </motion.p>
+        <p className="mt-2 text-[12.5px] text-stone">{detail}</p>
+      </div>
+    </div>
   );
 }

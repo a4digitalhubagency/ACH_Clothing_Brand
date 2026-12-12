@@ -41,6 +41,11 @@
 
   --animate-sheen: sheen 6s var(--ease-out-expo) infinite 1.2s;
   --animate-pin-ping: pin-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  --animate-travel: travel 1.6s var(--ease-in-out-quart) infinite;
+  @keyframes travel {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(250%); }
+  }
   @keyframes pin-ping {
     0% { transform: scale(1); opacity: 0.7; }
     70%, 100% { transform: scale(2.1); opacity: 0; }
@@ -116,4 +121,14 @@
 html[data-currency="NGN"] [data-only="USD"],
 html:not([data-currency="NGN"]) [data-only="NGN"] {
   display: none !important;
+}
+
+/* Switching currency: the prices that appear resolve in rather than snap.
+   Only during a switch (the attribute lives ~600ms), never on first paint. */
+@keyframes price-in {
+  from { opacity: 0; filter: blur(3px); }
+  to { opacity: 1; filter: blur(0); }
+}
+html[data-currency-switching] [data-only] {
+  animation: price-in 0.45s var(--ease-out-expo);
 }

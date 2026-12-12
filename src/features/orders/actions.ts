@@ -1,7 +1,6 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { enqueue, flushSoon } from "@/features/email/outbox";
@@ -12,15 +11,16 @@ import { db } from "@/lib/db";
 import { newAccessToken, orderCookie, tokenMatches } from "./tokens";
 
 /** The order page's Pay button. Only the browser that holds the order can use it. */
-export async function payForOrder(code: string): Promise<{ error: string }> {
+export async function payForOrder(code: string): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   const order = await db.order.findUnique({ where: { code }, select: { id: true, accessTokenHash: true, linkTokenHash: true } });
   const jar = await cookies();
   const secret = jar.get(orderCookie(code).name)?.value;
   const allowed = order && (tokenMatches(secret, order.accessTokenHash) || (order.linkTokenHash != null && tokenMatches(secret, order.linkTokenHash)));
-  if (!order || !allowed) return { error: "Open this order from the device you placed it on." };
+  if (!order || !allowed) return { ok: false, error: "Open this order from the device you placed it on." };
   const res = await startPayment(order.id);
-  if (!res.ok) return { error: res.error };
-  redirect(res.url);
+  if (!res.ok) return { ok: false, error: res.error };
+  // The page leaves itself, after showing the hand-off.
+  return { ok: true, url: res.url };
 }
 
 /**
