@@ -8,8 +8,8 @@ import { EMAIL_RE, Field, TextArea } from "@/components/ui/field";
 import { CheckIcon } from "@/components/ui/icons";
 
 import { sendContactMessage } from "./actions";
+import { EASE } from "@/lib/motion";
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 export function ContactForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});

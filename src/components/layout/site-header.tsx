@@ -13,6 +13,7 @@ import { SearchOverlay } from "@/features/search/search-overlay";
 import { cn } from "@/lib/cn";
 
 import { CurrencySwitch } from "./currency-switch";
+import { EASE } from "@/lib/motion";
 
 const NAV = [
   { href: "/shop", label: "Shop all" },
@@ -163,7 +164,7 @@ function MobileMenu({ open, onClose, pathname }: { open: boolean; onClose: () =>
                 key={n.href}
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.25 + i * 0.06, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ delay: 0.25 + i * 0.06, duration: 0.7, ease: EASE }}
                 className="border-b border-sand/10"
               >
                 <Link

@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { EASE } from "@/lib/motion";
 
 /**
  * Text that rolls to its new value: the old one lifts out, the new one rises
@@ -17,7 +18,7 @@ export function Ticker({ value, className }: { value: string; className?: string
           initial={reduce ? false : { y: "100%", opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={reduce ? undefined : { y: "-100%", opacity: 0 }}
-          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.45, ease: EASE }}
           className="inline-block"
         >
           {value}

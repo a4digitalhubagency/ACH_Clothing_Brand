@@ -10,8 +10,8 @@ import { CloseIcon } from "@/components/ui/icons";
 import type { Product } from "@/features/catalog/types";
 import { Price } from "@/features/currency/currency-context";
 import { cn } from "@/lib/cn";
+import { EASE } from "@/lib/motion";
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 // Spacing between garments, in garment widths. On the rack they hang a little
 // apart; a long collection crowds together (down to MIN_STEP) and the rail
 // slides; when one is pulled off, its neighbours step further aside.

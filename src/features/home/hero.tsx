@@ -6,8 +6,8 @@ import Link from "next/link";
 import { useRef } from "react";
 
 import { campaign } from "./campaign";
+import { EASE } from "@/lib/motion";
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 /**
  * Full-bleed campaign hero. The photograph eases in from a slight zoom on

@@ -11,12 +11,12 @@ import { useDialog } from "@/components/ui/use-dialog";
 import { useCart } from "@/features/cart/cart-context";
 import type { Product } from "@/features/catalog/types";
 import { Price } from "@/features/currency/currency-context";
+import { EASE } from "@/lib/motion";
 
 // The catalogue is already in the browser (the bag needs it), so search is
 // instant: no request, no spinner. Every word typed has to match somewhere in
 // the name, tagline, colour or category.
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 function matches(p: Product, words: string[]) {
   const hay = `${p.name} ${p.tagline} ${p.colour.name} ${p.category}`.toLowerCase();

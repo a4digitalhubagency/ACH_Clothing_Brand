@@ -9,6 +9,7 @@ import { useDialog } from "@/components/ui/use-dialog";
 import { cn } from "@/lib/cn";
 
 import type { ProductImage } from "../types";
+import { EASE } from "@/lib/motion";
 
 export function ProductGallery({ images, name }: { images: ProductImage[]; name: string }) {
   const [zoomAt, setZoomAt] = useState<number | null>(null);
@@ -131,7 +132,7 @@ function Lightbox({
               key={img.src}
               initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: zoomed ? 2.2 : 1 }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.6, ease: EASE }}
               style={{ transformOrigin: origin }}
               className="absolute inset-0"
             >

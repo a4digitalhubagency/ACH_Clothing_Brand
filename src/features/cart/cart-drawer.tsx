@@ -11,6 +11,7 @@ import { useDialog } from "@/components/ui/use-dialog";
 import { useCurrency } from "@/features/currency/currency-context";
 
 import { useCart, type CartLine } from "./cart-context";
+import { EASE } from "@/lib/motion";
 
 export function CartDrawer() {
   const cart = useCart();
@@ -94,7 +95,7 @@ export function CartDrawer() {
                         key={p.slug}
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.2 + i * 0.06, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                        transition={{ delay: 0.2 + i * 0.06, duration: 0.6, ease: EASE }}
                       >
                         <Link href={`/products/${p.slug}`} onClick={cart.close} className="group block">
                           <div className="relative aspect-[4/5] overflow-hidden bg-sand-2">

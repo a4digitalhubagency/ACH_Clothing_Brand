@@ -5,6 +5,7 @@ import Image from "next/image";
 
 import { ArrowRight, ButtonLink } from "@/components/ui/button";
 import type { Product } from "@/features/catalog/types";
+import { EASE } from "@/lib/motion";
 
 /**
  * The tech-pack moment: the vest's front flat with callout lines that draw
@@ -50,7 +51,7 @@ export function TechDrawing({ product }: { product: Product }) {
             initial={reduce ? false : { opacity: 0, scale: 0.96 }}
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true, margin: "-15%" }}
-            transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 1.2, ease: EASE }}
             className="absolute inset-0"
           >
             <Image src={front.src} alt={front.alt} fill sizes="(min-width: 1024px) 560px, 90vw" className="object-contain p-[6%]" />

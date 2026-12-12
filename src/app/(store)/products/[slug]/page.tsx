@@ -47,7 +47,7 @@ function ProductSkeleton() {
       <div className="container-page py-6">
         <div className="h-3 w-48 animate-pulse bg-sand-2" />
       </div>
-      <div className="lg:container-page grid gap-10 lg:grid-cols-[1.35fr_1fr] lg:gap-16">
+      <div className="lg:container-page grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[1.35fr_1fr] lg:gap-16">
         <div className="aspect-[4/5] animate-pulse bg-sand-2" />
         <div className="container-page flex flex-col gap-4 lg:px-0!">
           <div className="h-12 w-3/4 animate-pulse bg-sand-2" />
@@ -79,7 +79,7 @@ async function ProductDetail({ params }: Pick<PageProps<"/products/[slug]">, "pa
         </nav>
       </div>
 
-      <div className="lg:container-page grid gap-10 lg:grid-cols-[1.35fr_1fr] lg:gap-16">
+      <div className="lg:container-page grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[1.35fr_1fr] lg:gap-16">
         <ProductGallery images={product.images} name={product.name} />
         <div className="container-page lg:px-0!">
           <div className="lg:sticky lg:top-[96px]">

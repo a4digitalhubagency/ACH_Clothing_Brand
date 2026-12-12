@@ -18,8 +18,8 @@ import { CURRENCIES } from "@/lib/money";
 import { cn } from "@/lib/cn";
 
 import type { Look, Product } from "../types";
+import { EASE } from "@/lib/motion";
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 type Piece = Look["pieces"][number] & { product: Product };
 
