@@ -6,7 +6,9 @@ import { z } from "zod";
 
 import { Prisma } from "@/generated/prisma/client";
 import { CATALOG_TAG } from "@/features/catalog/repo";
+import { flushSoon } from "@/features/email/outbox";
 import { HOLD_MINUTES, releaseExpiredHolds } from "@/features/orders/holds";
+import { startPayment } from "@/features/payments/start";
 import { newAccessToken, newOrderCode, orderCookie } from "@/features/orders/tokens";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -45,7 +47,7 @@ export type CheckoutInput = z.input<typeof Input>;
 export type Shortage = { sku: string; available: number };
 
 export type PlaceOrderResult =
-  | { ok: true; code: string }
+  | { ok: true; code: string; payUrl?: string }
   | { ok: false; error: string; fields?: Record<string, string>; shortages?: Shortage[] };
 
 /** A reason to stop that the buyer can act on. Anything else is our fault. */
@@ -79,7 +81,7 @@ export async function placeOrder(raw: CheckoutInput): Promise<PlaceOrderResult> 
 
   for (let attempt = 0; ; attempt++) {
     try {
-      const { code, token } = await createOrder(input, wanted);
+      const { id, code, token } = await createOrder(input, wanted);
 
       const jar = await cookies();
       jar.set(orderCookie(code).name, token, {
@@ -99,7 +101,12 @@ export async function placeOrder(raw: CheckoutInput): Promise<PlaceOrderResult> 
       // Stock moved. Stale-while-revalidate is fine for everyone else's pages;
       // checkout itself never trusts the cached number.
       revalidateTag(CATALOG_TAG, "max");
-      return { ok: true, code };
+      flushSoon(); // the sweep may have queued back-in-stock emails
+
+      // Straight on to payment. If the session can't open, the order page
+      // offers the button again; the pieces stay held either way.
+      const pay = await startPayment(id);
+      return { ok: true, code, payUrl: pay.ok ? pay.url : undefined };
     } catch (e) {
       if (e instanceof CheckoutStop) return { ok: false, error: e.message, ...e.extra };
       // Two orders drew the same code: draw again.
@@ -115,7 +122,7 @@ async function createOrder(input: z.output<typeof Input>, wanted: Map<string, nu
   const code = newOrderCode();
   const currency = input.currency;
 
-  await db.$transaction(
+  const order = await db.$transaction(
     async (tx) => {
       const variants = await tx.variant.findMany({
         where: { sku: { in: [...wanted.keys()] } },
@@ -194,7 +201,8 @@ async function createOrder(input: z.output<typeof Input>, wanted: Map<string, nu
       const discount = Math.round((subtotal * percentOff) / 100);
       const expiresAt = new Date(Date.now() + HOLD_MINUTES * 60_000);
 
-      await tx.order.create({
+      return tx.order.create({
+        select: { id: true },
         data: {
           code,
           accessTokenHash: hash,
@@ -224,5 +232,5 @@ async function createOrder(input: z.output<typeof Input>, wanted: Map<string, nu
     { timeout: 15_000 },
   );
 
-  return { code, token };
+  return { id: order.id, code, token };
 }

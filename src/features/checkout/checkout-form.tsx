@@ -191,8 +191,10 @@ function Checkout({ destinations, saved }: { destinations: Destination[]; saved:
       } else {
         localStorage.removeItem(SAVED);
       }
-      router.push(`/order/${res.code}`);
       cart.clear();
+      // A hosted payment page is a full navigation; the order page is ours.
+      if (res.payUrl) window.location.assign(res.payUrl);
+      else router.push(`/order/${res.code}`);
     });
   }
 
@@ -406,7 +408,7 @@ function Checkout({ destinations, saved }: { destinations: Destination[]; saved:
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.25 }}
               >
-                {pending ? "Holding your pieces…" : `Continue to payment · ${format(total)}`}
+                {pending ? "Holding your pieces…" : `Pay ${format(total)}`}
               </motion.span>
             </AnimatePresence>
             {pending ? <Spinner /> : <ArrowRight />}

@@ -1,0 +1,35 @@
+import "server-only";
+
+import { absolute } from "@/features/email/templates";
+import { db } from "@/lib/db";
+
+import { activeProvider } from "./provider";
+
+export type StartResult = { ok: true; url: string } | { ok: false; error: string };
+
+/** Opens a payment session for an order that's still waiting, and records the attempt. */
+export async function startPayment(orderId: string): Promise<StartResult> {
+  const provider = activeProvider();
+  if (!provider) return { ok: false, error: "Payments aren’t switched on yet. Your pieces are held; we’ll be in touch." };
+
+  const order = await db.order.findUnique({ where: { id: orderId } });
+  if (!order || order.status !== "PENDING_PAYMENT") return { ok: false, error: "This order isn’t waiting for payment." };
+
+  try {
+    const session = await provider.createSession({
+      orderCode: order.code,
+      amount: order.total,
+      currency: order.currency,
+      email: order.email,
+      successUrl: absolute(`/order/${order.code}?paid=1`),
+      cancelUrl: absolute(`/order/${order.code}`),
+    });
+    await db.payment.create({
+      data: { orderId: order.id, provider: provider.id, providerRef: session.ref, amount: order.total, currency: order.currency },
+    });
+    return { ok: true, url: session.url };
+  } catch (e) {
+    console.error("[payments] could not open a session", e);
+    return { ok: false, error: "We couldn’t open the payment page. Your pieces are still held — try again in a moment." };
+  }
+}
