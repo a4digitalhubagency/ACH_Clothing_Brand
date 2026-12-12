@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { BagIcon, CloseIcon, MenuIcon, SearchIcon } from "@/components/ui/icons";
 import { useDialog } from "@/components/ui/use-dialog";
 import { useCart } from "@/features/cart/cart-context";
+import { SearchOverlay } from "@/features/search/search-overlay";
 import { cn } from "@/lib/cn";
 
 import { CurrencySwitch } from "./currency-switch";
@@ -27,6 +28,22 @@ export function SiteHeader() {
   // The menu belongs to the page it was opened on, so navigating closes it.
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const menuOpen = menuFor === pathname;
+  const [searchFor, setSearchFor] = useState<string | null>(null);
+  const searchOpen = searchFor === pathname;
+
+  // "/" or Cmd/Ctrl+K opens search from anywhere, unless you're typing.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      const typing = t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+      if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) {
+        e.preventDefault();
+        setSearchFor(pathname);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [pathname]);
 
   // Over the home hero the bar is transparent with light type; once you scroll
   // past the hero (or on any other page) it turns solid sand.
@@ -67,9 +84,15 @@ export function SiteHeader() {
             <div className="mr-2 hidden md:block">
               <CurrencySwitch tone={overHero ? "light" : "dark"} />
             </div>
-            <Link href="/shop" aria-label="Search the shop" className="inline-flex size-11 items-center justify-center">
+            <button
+              onClick={() => setSearchFor(pathname)}
+              aria-label="Search the shop"
+              aria-haspopup="dialog"
+              aria-keyshortcuts="/ Control+K Meta+K"
+              className="inline-flex size-11 items-center justify-center"
+            >
               <SearchIcon />
-            </Link>
+            </button>
             <button
               onClick={open}
               aria-label={`Open bag, ${count} ${count === 1 ? "item" : "items"}`}
@@ -106,6 +129,7 @@ export function SiteHeader() {
         </div>
       </header>
 
+      <SearchOverlay open={searchOpen} onClose={() => setSearchFor(null)} />
       <MobileMenu open={menuOpen} onClose={() => setMenuFor(null)} pathname={pathname} />
     </>
   );
