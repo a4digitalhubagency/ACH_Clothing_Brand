@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 
 import { ArrowRight, Button, ButtonLink } from "@/components/ui/button";
 import { Check, EMAIL_RE, Field, Select } from "@/components/ui/field";
@@ -14,7 +14,8 @@ import { PromoField } from "@/features/cart/cart-drawer";
 import { useCurrency } from "@/features/currency/currency-context";
 import { cn } from "@/lib/cn";
 import { arrivalWindow } from "@/lib/delivery";
-import { readGeo } from "@/lib/geo";
+import { currencyForCountry, readGeo } from "@/lib/geo";
+import { CURRENCIES } from "@/lib/money";
 import { useIsClient, useStored, writeStored } from "@/lib/use-stored";
 
 import { placeOrder, type Shortage } from "./actions";
@@ -74,7 +75,7 @@ export function CheckoutForm({ destinations }: { destinations: Destination[] }) 
 
 function Checkout({ destinations, saved }: { destinations: Destination[]; saved: Partial<Details> | null }) {
   const cart = useCart();
-  const { format, currency } = useCurrency();
+  const { format, currency, setCurrency } = useCurrency();
   const router = useRouter();
   const reduce = useReducedMotion();
   const [pending, startTransition] = useTransition();
@@ -85,6 +86,20 @@ function Checkout({ destinations, saved }: { destinations: Destination[]; saved:
     const want = saved?.country ?? (geo && destinations.some((d) => d.code === geo) ? geo : fallback);
     return destinations.some((d) => d.code === want) ? want : (destinations[0]?.code ?? fallback);
   });
+  // Checkout prices in the delivery country's currency, as the leading stores
+  // do: Nigeria pays in naira, everywhere else in dollars. Aligned once on
+  // arrival and on every country change; "Pay in …" below overrides it.
+  function chooseCountry(code: string) {
+    setCountry(code);
+    setRateId(undefined);
+    setCurrency(currencyForCountry(code));
+  }
+  useEffect(() => {
+    setCurrency(currencyForCountry(country));
+    // Arrival only: later changes go through chooseCountry.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const destination = destinations.find((d) => d.code === country);
   const options = useMemo(() => destination?.options.filter((o) => o.currency === currency) ?? [], [destination, currency]);
   const [chosenRate, setRateId] = useState<string>();
@@ -325,10 +340,7 @@ function Checkout({ destinations, saved }: { destinations: Destination[]; saved:
             label="Country"
             autoComplete="country"
             value={country}
-            onChange={(e) => {
-              setCountry(e.target.value);
-              setRateId(undefined);
-            }}
+            onChange={(e) => chooseCountry(e.target.value)}
           >
             {destinations.map((d) => (
               <option key={d.code} value={d.code}>
@@ -417,6 +429,19 @@ function Checkout({ destinations, saved }: { destinations: Destination[]; saved:
             {pending ? <Spinner /> : <ArrowRight />}
             {pending && !reduce && <span className="absolute inset-y-0 -left-1/3 w-1/3 animate-sheen bg-gradient-to-r from-transparent via-white/15 to-transparent" />}
           </Button>
+          {CURRENCIES.filter((c) => c !== currency).map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => {
+                setCurrency(c);
+                setRateId(undefined);
+              }}
+              className="mx-auto min-h-11 text-[13px] text-stone underline decoration-ink/20 underline-offset-4 hover:text-ink"
+            >
+              Pay in {c === "NGN" ? "naira (NGN)" : "US dollars (USD)"} instead
+            </button>
+          ))}
           <p className="text-center text-[12px] text-stone">
             By continuing you agree to our{" "}
             <a href="/terms" className="underline underline-offset-4">
