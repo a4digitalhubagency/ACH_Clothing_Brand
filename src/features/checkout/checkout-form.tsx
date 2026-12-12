@@ -13,6 +13,8 @@ import { useCart } from "@/features/cart/cart-context";
 import { PromoField } from "@/features/cart/cart-drawer";
 import { useCurrency } from "@/features/currency/currency-context";
 import { cn } from "@/lib/cn";
+import { arrivalWindow } from "@/lib/delivery";
+import { readGeo } from "@/lib/geo";
 import { useIsClient, useStored, writeStored } from "@/lib/use-stored";
 
 import { placeOrder, type Shortage } from "./actions";
@@ -79,7 +81,8 @@ function Checkout({ destinations, saved }: { destinations: Destination[]; saved:
 
   const [country, setCountry] = useState(() => {
     const fallback = currency === "NGN" ? "NG" : "US";
-    const want = saved?.country ?? fallback;
+    const geo = readGeo();
+    const want = saved?.country ?? (geo && destinations.some((d) => d.code === geo) ? geo : fallback);
     return destinations.some((d) => d.code === want) ? want : (destinations[0]?.code ?? fallback);
   });
   const destination = destinations.find((d) => d.code === country);
@@ -445,23 +448,7 @@ function withError(errors: Record<string, string>, name: string, msg: string | u
   return next;
 }
 
-/** "Arrives Tue 17 – Mon 23 Dec": counted in business days from today. */
-function arrival(minDays: number, maxDays: number) {
-  const add = (n: number) => {
-    const d = new Date();
-    while (n > 0) {
-      d.setDate(d.getDate() + 1);
-      if (d.getDay() !== 0 && d.getDay() !== 6) n--;
-    }
-    return d;
-  };
-  const a = add(minDays);
-  const b = add(maxDays);
-  const day = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric" });
-  const month = new Intl.DateTimeFormat("en-GB", { month: "short" });
-  const sameMonth = a.getMonth() === b.getMonth();
-  return `Est. ${day.format(a)}${sameMonth ? "" : ` ${month.format(a)}`} – ${day.format(b)} ${month.format(b)}`;
-}
+const arrival = (minDays: number, maxDays: number) => `Est. ${arrivalWindow(minDays, maxDays)}`;
 
 const regionLabel = (c: string) => (c === "US" ? "State" : c === "CA" ? "Province" : c === "NG" ? "State" : "Region / county");
 const postalLabel = (c: string) => (c === "US" ? "ZIP code" : c === "NG" ? "Postcode (optional)" : "Postcode");

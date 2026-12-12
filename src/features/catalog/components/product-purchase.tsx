@@ -7,17 +7,22 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { CheckIcon, ChevronDown, TruckIcon } from "@/components/ui/icons";
 import { useCart } from "@/features/cart/cart-context";
-import { Price, useCurrency } from "@/features/currency/currency-context";
+import { OnlyIn, Price, useCurrency } from "@/features/currency/currency-context";
 import { cn } from "@/lib/cn";
+
+import type { Destination } from "@/features/checkout/shipping";
+import { arrivalWindow } from "@/lib/delivery";
+import { readGeo } from "@/lib/geo";
+import { formatMoney } from "@/lib/money";
+import { useIsClient } from "@/lib/use-stored";
 
 import { requestStockAlert } from "../actions";
 import type { Product } from "../types";
 
 type AddState = "idle" | "added";
 
-export function ProductPurchase({ product }: { product: Product }) {
+export function ProductPurchase({ product, destinations }: { product: Product; destinations: Destination[] }) {
   const { add, open } = useCart();
-  const { currency } = useCurrency();
   const router = useRouter();
   const [size, setSize] = useState<string | null>(null);
   const [state, setState] = useState<AddState>("idle");
@@ -64,7 +69,8 @@ export function ProductPurchase({ product }: { product: Product }) {
         <p className="mt-5 flex items-baseline gap-3">
           <Price price={product.price} className="font-mono text-[20px]" />
           <span className="text-[12px] text-stone">
-            {currency === "USD" ? "Charged in USD. Your bank may convert." : "Charged in naira."}
+            <OnlyIn currency="USD">Charged in USD. Your bank may convert.</OnlyIn>
+            <OnlyIn currency="NGN">Charged in naira.</OnlyIn>
           </span>
         </p>
       </div>
@@ -148,9 +154,7 @@ export function ProductPurchase({ product }: { product: Product }) {
             </Button>
           </>
         )}
-        <p className="flex items-center gap-2 text-[13px] text-stone">
-          <TruckIcon className="size-4" /> Ships to Nigeria, the US, Canada and Europe. Delivery times at checkout.
-        </p>
+        <DeliveryLine destinations={destinations} />
       </div>
 
       <div className="border-t border-ink/10">
@@ -267,5 +271,45 @@ function NotifyMe({ sku, size }: { sku: string; size: string }) {
         </p>
       )}
     </form>
+  );
+}
+
+/**
+ * "Delivery to Nigeria · Tue 15 – Fri 18 Dec · ₦5,000": the answer to the
+ * question people scroll to the bottom of a product page for. Country from
+ * the visitor's location, else their currency; honest when we don't ship there.
+ */
+function DeliveryLine({ destinations }: { destinations: Destination[] }) {
+  const isClient = useIsClient();
+  const { currency } = useCurrency();
+  const generic = (
+    <p className="flex items-start gap-2 text-[13px] text-stone">
+      <TruckIcon className="mt-px size-4 shrink-0" /> Ships to Nigeria, the US, Canada and Europe.
+    </p>
+  );
+  if (!isClient) return generic;
+
+  const geo = readGeo();
+  const byCurrency = currency === "NGN" ? "NG" : "US";
+  const dest = destinations.find((d) => d.code === (geo ?? byCurrency));
+  if (geo && !dest) {
+    const name = new Intl.DisplayNames(["en"], { type: "region" }).of(geo) ?? geo;
+    return (
+      <p className="flex items-start gap-2 text-[13px] text-stone">
+        <TruckIcon className="mt-px size-4 shrink-0" /> We don’t deliver to {name} yet. We ship to Nigeria, the US, Canada and Europe.
+      </p>
+    );
+  }
+  const option = dest?.options.find((o) => o.currency === currency);
+  if (!dest || !option) return generic;
+
+  return (
+    <p className="flex items-start gap-2 text-[13px]">
+      <TruckIcon className="mt-px size-4 shrink-0 text-stone" />
+      <span>
+        Delivery to {dest.name} · <span className="font-medium">{arrivalWindow(option.minDays, option.maxDays)}</span>
+        <span className="text-stone"> · {formatMoney(option.amount, option.currency)}</span>
+      </span>
+    </p>
   );
 }
