@@ -7,8 +7,9 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, CloseIcon } from "@/components/ui/icons";
 import { useDialog } from "@/components/ui/use-dialog";
-import { useCurrency } from "@/features/currency/currency-context";
+import { OnlyIn, useCurrency } from "@/features/currency/currency-context";
 import { cn } from "@/lib/cn";
+import { CURRENCIES, formatMoney } from "@/lib/money";
 
 import { ALL_SIZES, SORTS } from "../queries";
 
@@ -28,7 +29,7 @@ export function ShopFilters({ colours, resultCount }: { colours: Colour[]; resul
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const { currency, format } = useCurrency();
+  const { currency } = useCurrency();
   const [pending, startTransition] = useTransition();
   const [sheetOpen, setSheetOpen] = useState(false);
 
@@ -78,17 +79,20 @@ export function ShopFilters({ colours, resultCount }: { colours: Colour[]; resul
       </fieldset>
       <fieldset>
         <legend className="eyebrow mb-3 text-[10px] text-stone">Price</legend>
-        <div className="flex flex-wrap gap-1.5">
-          {PRICE_BANDS[currency].map((b) => (
-            <Chip
-              key={b}
-              on={max === String(b)}
-              onClick={() => update((p) => (max === String(b) ? p.delete("max") : p.set("max", String(b))))}
-            >
-              Under {format(b * 100)}
-            </Chip>
-          ))}
-        </div>
+        {/* One row per currency; CSS shows the visitor's before first paint. */}
+        {CURRENCIES.map((cur) => (
+          <OnlyIn key={cur} currency={cur} className="flex flex-wrap gap-1.5">
+            {PRICE_BANDS[cur].map((b) => (
+              <Chip
+                key={b}
+                on={max === String(b)}
+                onClick={() => update((p) => (max === String(b) ? p.delete("max") : p.set("max", String(b))))}
+              >
+                Under {formatMoney(b * 100, cur)}
+              </Chip>
+            ))}
+          </OnlyIn>
+        ))}
       </fieldset>
       <fieldset>
         <legend className="eyebrow mb-3 text-[10px] text-stone">Release</legend>

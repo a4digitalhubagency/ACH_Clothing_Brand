@@ -110,3 +110,10 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Prices render in every currency; <html data-currency> (set before first
+   paint) decides which one shows. USD unless NGN is chosen. */
+html[data-currency="NGN"] [data-only="USD"],
+html:not([data-currency="NGN"]) [data-only="NGN"] {
+  display: none !important;
+}

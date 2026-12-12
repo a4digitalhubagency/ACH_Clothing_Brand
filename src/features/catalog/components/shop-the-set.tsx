@@ -13,7 +13,8 @@ import { useId, useState } from "react";
 import { ArrowRight, Button } from "@/components/ui/button";
 import { CheckIcon, CloseIcon, PlusIcon } from "@/components/ui/icons";
 import { useCart } from "@/features/cart/cart-context";
-import { Price, useCurrency } from "@/features/currency/currency-context";
+import { Price } from "@/features/currency/currency-context";
+import { CURRENCIES } from "@/lib/money";
 import { cn } from "@/lib/cn";
 
 import type { Look, Product } from "../types";
@@ -42,7 +43,6 @@ export function ShopTheSet({
 }) {
   const reduce = useReducedMotion();
   const { add, open: openBag } = useCart();
-  const { currency, format } = useCurrency();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const [included, setIncluded] = useState<Record<string, boolean>>({});
@@ -70,7 +70,8 @@ export function ShopTheSet({
   const pieces: Piece[] = lookPieces(look);
   const isIn = (slug: string) => included[slug] ?? true;
   const chosen = pieces.filter((p) => isIn(p.slug));
-  const total = chosen.reduce((sum, p) => sum + p.product.price[currency], 0);
+  const total = { USD: 0, NGN: 0 };
+  for (const p of chosen) for (const c of CURRENCIES) total[c] += p.product.price[c];
   const dark = tone === "dark";
 
   const showPiece = (slug: string) => {
@@ -489,7 +490,7 @@ export function ShopTheSet({
                               : `${chosen.length} of ${pieces.length} pieces`}
                           </span>
                           <span className="font-mono text-[16px]">
-                            {format(total)}
+                            <Price price={total} />
                           </span>
                         </div>
                         <Button
