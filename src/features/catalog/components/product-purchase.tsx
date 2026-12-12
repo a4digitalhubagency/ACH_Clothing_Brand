@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { CheckIcon, ChevronDown, TruckIcon } from "@/components/ui/icons";
@@ -10,9 +10,10 @@ import { useCart } from "@/features/cart/cart-context";
 import { Price, useCurrency } from "@/features/currency/currency-context";
 import { cn } from "@/lib/cn";
 
+import { requestStockAlert } from "../actions";
 import type { Product } from "../types";
 
-type AddState = "idle" | "adding" | "added";
+type AddState = "idle" | "added";
 
 export function ProductPurchase({ product }: { product: Product }) {
   const { add, open } = useCart();
@@ -36,15 +37,13 @@ export function ProductPurchase({ product }: { product: Product }) {
     return () => io.disconnect();
   }, []);
 
-  async function addToBag(thenCheckout = false) {
+  function addToBag(thenCheckout = false) {
     if (!variant) {
       setNudge(true);
       setTimeout(() => setNudge(false), 600);
       document.getElementById("size-picker")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
-    setState("adding");
-    await new Promise((r) => setTimeout(r, 450));
     add({ sku: variant.sku, slug: product.slug, size: variant.size, qty: 1 });
     if (thenCheckout) {
       router.push("/checkout");
@@ -55,7 +54,7 @@ export function ProductPurchase({ product }: { product: Product }) {
     setTimeout(() => setState("idle"), 2200);
   }
 
-  const label = { idle: size ? "Add to bag" : "Select a size", adding: "Adding…", added: "Added to bag" }[state];
+  const label = { idle: size ? "Add to bag" : "Select a size", added: "Added to bag" }[state];
 
   return (
     <div className="flex flex-col gap-8">
@@ -126,10 +125,10 @@ export function ProductPurchase({ product }: { product: Product }) {
 
       <div ref={ctaRef} className="flex flex-col gap-3">
         {soldOut ? (
-          <NotifyMe size={variant!.size} />
+          <NotifyMe key={variant!.sku} sku={variant!.sku} size={variant!.size} />
         ) : (
           <>
-            <Button size="lg" onClick={() => addToBag()} disabled={state === "adding"} className={cn("w-full", state === "added" && "bg-verdigris-deep hover:bg-verdigris-deep")}>
+            <Button size="lg" onClick={() => addToBag()} className={cn("w-full", state === "added" && "bg-verdigris-deep hover:bg-verdigris-deep")}>
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span
                   key={label}
@@ -144,7 +143,7 @@ export function ProductPurchase({ product }: { product: Product }) {
                 </motion.span>
               </AnimatePresence>
             </Button>
-            <Button size="lg" variant="outline" className="w-full" onClick={() => addToBag(true)} disabled={state === "adding"}>
+            <Button size="lg" variant="outline" className="w-full" onClick={() => addToBag(true)}>
               Buy now
             </Button>
           </>
@@ -190,7 +189,7 @@ export function ProductPurchase({ product }: { product: Product }) {
               <p className="truncate text-[14px] font-medium">{product.name}</p>
               <Price price={product.price} className="font-mono text-[13px] text-stone" />
             </div>
-            <Button onClick={() => addToBag()} disabled={state === "adding"}>
+            <Button onClick={() => addToBag()}>
               {size ? (state === "added" ? "Added" : "Add to bag") : "Select size"}
             </Button>
           </motion.div>
@@ -212,28 +211,38 @@ function Accordion({ title, children, defaultOpen, id }: { title: string; childr
   );
 }
 
-function NotifyMe({ size }: { size: string }) {
+function NotifyMe({ sku, size }: { sku: string; size: string }) {
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
+  const [pending, start] = useTransition();
   if (done)
     return (
-      <p role="status" className="flex items-center gap-2 bg-sand-2 p-4 text-[14px]">
-        <CheckIcon className="size-4 text-verdigris-deep" /> We’ll email you when {size} is back.
-      </p>
+      <motion.p
+        role="status"
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="flex items-center gap-3 bg-sand-2 p-4 text-[14px]"
+      >
+        <CheckIcon className="size-4 shrink-0 text-verdigris-deep" /> You’re on the list for {size}. One email when it’s back, then nothing else.
+      </motion.p>
     );
   return (
     <form
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        const email = String(new FormData(e.currentTarget).get("email") ?? "");
+        const email = String(new FormData(e.currentTarget).get("email") ?? "").trim();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError("Enter a valid email address.");
-        setDone(true);
+        start(async () => {
+          const res = await requestStockAlert({ email, sku });
+          if (res.ok) setDone(true);
+          else setError(res.error);
+        });
       }}
       className="flex flex-col gap-2 bg-sand-2 p-4"
     >
       <label htmlFor="notify" className="text-[14px]">
-        <span className="font-medium">{size} is sold out.</span> Get an email when it’s back.
+        <span className="font-medium">{size} is sold out.</span> Get one email when it’s back.
       </label>
       <div className="flex gap-2">
         <input
@@ -241,14 +250,22 @@ function NotifyMe({ size }: { size: string }) {
           name="email"
           type="email"
           autoComplete="email"
+          inputMode="email"
           placeholder="you@example.com"
           aria-invalid={!!error}
+          aria-describedby={error ? "notify-error" : undefined}
           onChange={() => setError("")}
-          className={cn("h-12 min-w-0 flex-1 border bg-sand px-3 text-[15px] focus:outline-none", error ? "border-danger" : "border-ink/15 focus:border-ink")}
+          className={cn("h-12 min-w-0 flex-1 border bg-sand px-3 text-[16px] focus:outline-none", error ? "border-danger" : "border-ink/15 focus:border-ink")}
         />
-        <Button type="submit">Notify me</Button>
+        <Button type="submit" disabled={pending}>
+          {pending ? "Saving…" : "Notify me"}
+        </Button>
       </div>
-      {error && <p className="text-[12px] text-danger">{error}</p>}
+      {error && (
+        <p id="notify-error" className="text-[12px] text-danger">
+          {error}
+        </p>
+      )}
     </form>
   );
 }
