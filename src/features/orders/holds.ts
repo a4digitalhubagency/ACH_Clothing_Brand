@@ -1,5 +1,7 @@
 import "server-only";
 
+import { enqueue } from "@/features/email/outbox";
+import { backInStock } from "@/features/email/templates";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 
@@ -35,7 +37,12 @@ export async function releaseExpiredHolds(limit = 200): Promise<{ released: numb
 
     const byVariant = new Map<string, number>();
     for (const r of released) byVariant.set(r.variantId, (byVariant.get(r.variantId) ?? 0) + r.quantity);
-    for (const [id, qty] of byVariant) await tx.variant.update({ where: { id }, data: { stock: { increment: qty } } });
+    const restocked: string[] = [];
+    for (const [id, qty] of byVariant) {
+      const v = await tx.variant.update({ where: { id }, data: { stock: { increment: qty } }, select: { stock: true } });
+      if (v.stock - qty <= 0) restocked.push(id);
+    }
+    await notifyRestock(tx, restocked);
 
     const orderIds = [...new Set(released.map((r) => r.orderId))];
     const cancelled = await cancelUnpaid(tx, orderIds, "Payment window closed; stock released.");
@@ -59,4 +66,22 @@ async function cancelUnpaid(tx: Tx, orderIds: string[], note: string) {
     }
   }
   return orders.map((o) => o.code);
+}
+
+/**
+ * Queues one "it's back" email per person waiting on a size that just came
+ * back, and stamps them so nobody hears twice. Admin restocks call this too.
+ */
+export async function notifyRestock(tx: Tx, variantIds: string[]) {
+  if (variantIds.length === 0) return;
+  const alerts = await tx.stockAlert.findMany({
+    where: { variantId: { in: variantIds }, notifiedAt: null, variant: { product: { status: "ACTIVE" } } },
+    include: { variant: { include: { product: { include: { images: { orderBy: { position: "asc" }, take: 1 } } } } } },
+  });
+  for (const a of alerts) {
+    const p = a.variant.product;
+    const email = backInStock({ name: p.name, size: a.variant.size, colour: p.colourName, slug: p.slug, imageUrl: p.images[0]?.url ?? null });
+    await enqueue(tx, `back-in-stock:${a.id}:${Date.now()}`, "back-in-stock", a.email, email);
+  }
+  if (alerts.length) await tx.stockAlert.updateMany({ where: { id: { in: alerts.map((a) => a.id) } }, data: { notifiedAt: new Date() } });
 }

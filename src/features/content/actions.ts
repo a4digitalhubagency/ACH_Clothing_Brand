@@ -2,10 +2,14 @@
 
 import { z } from "zod";
 
+import { enqueue, flushSoon } from "@/features/email/outbox";
+import { contactAck, contactAdmin } from "@/features/email/templates";
 import { db } from "@/lib/db";
+import { env } from "@/lib/env";
 
-// Messages land in the ContactMessage table, where the admin inbox reads them.
-// Emailing client services on arrival comes with the Resend slice.
+// Messages land in the ContactMessage table (the admin inbox), client services
+// gets an email they can reply to directly, and the sender gets a short note
+// that it arrived.
 
 const Input = z.object({
   name: z.string().trim().min(1, "Tell us your name.").max(120),
@@ -28,9 +32,16 @@ export async function sendContactMessage(raw: z.input<typeof Input>): Promise<Co
   }
   const { name, email, order, message } = parsed.data;
   try {
-    await db.contactMessage.create({
-      data: { name, email: email.toLowerCase(), subject: order ? `Order ${order.toUpperCase()}` : null, message },
+    const subject = order ? `Order ${order.toUpperCase()}` : null;
+    const address = email.toLowerCase();
+    await db.$transaction(async (tx) => {
+      const row = await tx.contactMessage.create({ data: { name, email: address, subject, message } });
+      if (env.ADMIN_NOTIFICATION_EMAIL) {
+        await enqueue(tx, `contact-admin:${row.id}`, "contact-admin", env.ADMIN_NOTIFICATION_EMAIL, contactAdmin({ name, email: address, subject, message }), address);
+      }
+      await enqueue(tx, `contact-ack:${row.id}`, "contact-ack", address, contactAck(name.split(" ")[0]));
     });
+    flushSoon();
     return { ok: true };
   } catch (e) {
     console.error("[contact] save failed", e);

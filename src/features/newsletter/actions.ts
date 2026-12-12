@@ -2,6 +2,8 @@
 
 import { z } from "zod";
 
+import { enqueue, flushSoon } from "@/features/email/outbox";
+import { welcome } from "@/features/email/templates";
 import { db } from "@/lib/db";
 
 export type SubscribeResult = { ok: true } | { ok: false; error: string };
@@ -13,7 +15,11 @@ export async function subscribe(raw: { email: string; website?: string }): Promi
   if (!parsed.success) return { ok: false, error: "That email doesn't look right. Check for typos." };
   const email = parsed.data.toLowerCase();
   try {
-    await db.newsletterSubscriber.upsert({ where: { email }, create: { email }, update: { unsubscribedAt: null } });
+    await db.$transaction(async (tx) => {
+      await tx.newsletterSubscriber.upsert({ where: { email }, create: { email }, update: { unsubscribedAt: null } });
+      await enqueue(tx, `welcome:${email}`, "welcome", email, welcome()); // once per address, ever
+    });
+    flushSoon();
     return { ok: true };
   } catch (e) {
     console.error("[newsletter] subscribe failed", e);
