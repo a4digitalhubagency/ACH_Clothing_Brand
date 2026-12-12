@@ -8,6 +8,9 @@ import { z } from "zod";
 //
 // Payment and email keys are optional until those slices are built; tighten
 // them to required as each integration lands.
+// `KEY=""` in .env means "not set", so copying .env.example never fails boot.
+const unset = <T extends z.ZodType>(schema: T) => z.preprocess((v) => (v === "" ? undefined : v), schema.optional());
+
 const schema = z.object({
   NODE_ENV: z
     .enum(["development", "test", "production"])
@@ -19,21 +22,28 @@ const schema = z.object({
   // Supabase Postgres. DATABASE_URL = transaction pooler (6543) for the app;
   // DIRECT_URL = session pooler (5432), used only by the Prisma CLI.
   DATABASE_URL: z.url(),
-  DIRECT_URL: z.url().optional(),
+  DIRECT_URL: unset(z.url()),
+
+  // Which payment provider checkout uses. Unset: "test" in development, none
+  // in production (checkout says payments aren't on yet). Setting "test" on a
+  // deployed preview is allowed; never on the live store.
+  PAYMENT_PROVIDER: unset(z.enum(["test", "bachs"])),
+  // Signs the test provider's webhooks. Defaults to a fixed dev value.
+  TEST_PAYMENTS_SECRET: unset(z.string().min(16)),
 
   // Bachs (https://docs.bachs.io). sk_sandbox_ keys go with the sandbox base URL.
-  BACHS_SECRET_KEY: z.string().startsWith("sk_").optional(),
-  BACHS_WEBHOOK_SECRET: z.string().min(1).optional(),
+  BACHS_SECRET_KEY: unset(z.string().startsWith("sk_")),
+  BACHS_WEBHOOK_SECRET: unset(z.string().min(1)),
   BACHS_API_BASE_URL: z.url().default("https://sandbox-api.bachs.io"),
 
   // Vercel Cron sends "Authorization: Bearer $CRON_SECRET". Without it the
   // cron routes refuse every request in production.
-  CRON_SECRET: z.string().min(16).optional(),
+  CRON_SECRET: unset(z.string().min(16)),
 
   // Resend.
-  RESEND_API_KEY: z.string().startsWith("re_").optional(),
-  EMAIL_FROM: z.string().min(1).optional(),
-  ADMIN_NOTIFICATION_EMAIL: z.email().optional(),
+  RESEND_API_KEY: unset(z.string().startsWith("re_")),
+  EMAIL_FROM: unset(z.string().min(1)),
+  ADMIN_NOTIFICATION_EMAIL: unset(z.email()),
 });
 
 const parsed = schema.safeParse(process.env);
