@@ -133,3 +133,8 @@ html:not([data-currency="NGN"]) [data-only="NGN"] {
 html[data-currency-switching] [data-only] {
   animation: price-in 0.45s var(--ease-out-expo);
 }
+
+/* Checkout drops the footer and newsletter: nothing between the buyer and paying. */
+main:has([data-focused]) + footer {
+  display: none;
+}

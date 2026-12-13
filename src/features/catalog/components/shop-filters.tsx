@@ -106,17 +106,17 @@ export function ShopFilters({ colours, resultCount }: { colours: Colour[]; resul
   return (
     <div className={cn("transition-opacity", pending && "opacity-60")} aria-busy={pending}>
       <div className="sticky top-[72px] z-20 -mx-5 flex items-center justify-between gap-3 border-y border-ink/10 bg-sand/95 px-5 py-3 backdrop-blur-sm sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:py-4 sm:backdrop-blur-none">
-        <div className="flex items-center gap-5">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-5">
           <button onClick={() => setSheetOpen(true)} className="inline-flex h-10 items-center gap-2 border border-ink/15 px-4 text-[13px] lg:hidden">
             Filter {activeCount > 0 && <span className="font-mono text-[11px]">({activeCount})</span>}
           </button>
-          <p className="font-mono text-[12px] text-stone" aria-live="polite">
+          <p className="whitespace-nowrap font-mono text-[12px] text-stone" aria-live="polite">
             {resultCount} {resultCount === 1 ? "piece" : "pieces"}
           </p>
           {activeCount > 0 && (
             <button
               onClick={() => update((p) => ["size", "colour", "new", "max"].forEach((k) => p.delete(k)))}
-              className="text-[13px] text-stone underline underline-offset-4 hover:text-ink"
+              className="hidden text-[13px] text-stone underline underline-offset-4 hover:text-ink sm:inline"
             >
               Clear all
             </button>
@@ -127,7 +127,7 @@ export function ShopFilters({ colours, resultCount }: { colours: Colour[]; resul
           <select
             value={sort}
             onChange={(e) => update((p) => p.set("sort", e.target.value))}
-            className="h-10 appearance-none border border-ink/15 bg-transparent pl-3 pr-9 text-[16px] focus:border-ink focus:outline-none sm:text-[13px]"
+            className="h-10 w-[9.5rem] appearance-none truncate border border-ink/15 bg-transparent pl-3 pr-8 text-[16px] focus:border-ink focus:outline-none sm:w-auto sm:pr-9 sm:text-[13px]"
           >
             {SORTS.map((s) => (
               <option key={s.key} value={s.key}>
@@ -141,7 +141,12 @@ export function ShopFilters({ colours, resultCount }: { colours: Colour[]; resul
 
       <div className="hidden py-6 lg:block">{panel}</div>
 
-      <FilterSheet open={sheetOpen} onClose={() => setSheetOpen(false)} resultCount={resultCount}>
+      <FilterSheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        resultCount={resultCount}
+        onClear={activeCount > 0 ? () => update((p) => ["size", "colour", "new", "max"].forEach((k) => p.delete(k))) : undefined}
+      >
         {panel}
       </FilterSheet>
     </div>
@@ -168,11 +173,13 @@ function FilterSheet({
   open,
   onClose,
   resultCount,
+  onClear,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   resultCount: number;
+  onClear?: () => void;
   children: React.ReactNode;
 }) {
   const ref = useDialog<HTMLDivElement>(open, onClose);
@@ -194,6 +201,11 @@ function FilterSheet({
           >
             <div className="flex items-center justify-between border-b border-ink/10 px-5 py-3">
               <p className="display text-[26px]">Filter</p>
+              {onClear && (
+                <button onClick={onClear} className="ml-auto mr-3 min-h-11 text-[14px] text-stone underline underline-offset-4 hover:text-ink">
+                  Clear all
+                </button>
+              )}
               <button onClick={onClose} aria-label="Close filters" className="-mr-2 inline-flex size-11 items-center justify-center" data-autofocus>
                 <CloseIcon />
               </button>
