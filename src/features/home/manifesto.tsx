@@ -4,7 +4,7 @@ import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } f
 import { useRef } from "react";
 
 const TEXT =
-  "A shovel on a coin, and a sentence around it. Anything can happen to the person who keeps digging. These are clothes for that person: hard-wearing, a little loud, and finished like something you keep.";
+  "Clothes for the people who do the work: hard-wearing, a little loud, and finished like something you keep.";
 
 /** Words brighten one by one as the paragraph scrolls through the viewport. */
 export function Manifesto() {
@@ -16,7 +16,7 @@ export function Manifesto() {
   return (
     <section className="bg-sand">
       <div className="container-page flex flex-col items-center py-28 text-center lg:py-40">
-        <p className="eyebrow text-[10px] text-stone">Anything Can Happen · Est. 22</p>
+        <p className="eyebrow text-[10px] text-stone">Upscale</p>
         <p ref={ref} className="display mt-10 max-w-[920px] text-[clamp(28px,3.4vw,52px)] leading-[1.12]">
           {reduce
             ? TEXT

@@ -22,7 +22,8 @@ export function ProductCard({ product, priority = false, className }: { product:
           src={front.src}
           alt={front.alt}
           fill
-          priority={priority}
+          loading={priority ? "eager" : undefined}
+          fetchPriority={priority ? "high" : undefined}
           sizes="(min-width: 1024px) 33vw, 50vw"
           className="object-contain p-[8%] transition-[opacity,transform] duration-700 ease-out-expo group-hover:scale-[1.03] [@media(hover:hover)]:group-hover:opacity-0"
         />

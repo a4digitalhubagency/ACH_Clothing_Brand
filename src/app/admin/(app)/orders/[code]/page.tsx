@@ -102,7 +102,7 @@ async function Detail({ params }: Pick<PageProps<"/admin/orders/[code]">, "param
               Call
             </a>
             <a
-              href={`https://wa.me/${phoneDigits}?text=${encodeURIComponent(`Hi ${order.shipFirstName}, it’s ACH about your order ${order.code}.`)}`}
+              href={`https://wa.me/${phoneDigits}?text=${encodeURIComponent(`Hi ${order.shipFirstName}, it’s Upscale about your order ${order.code}.`)}`}
               target="_blank"
               rel="noreferrer"
               className="flex h-11 items-center justify-center border border-ink/15 text-[13px] font-medium hover:border-ink"

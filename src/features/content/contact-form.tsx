@@ -66,7 +66,7 @@ export function ContactForm() {
             <Field id="name" label="Name" autoComplete="name" error={errors.name} />
             <Field id="email" label="Email" type="email" inputMode="email" autoComplete="email" error={errors.email} />
           </div>
-          <Field id="order" label="Order code (optional)" placeholder="ACH-22-XXXXX" autoCapitalize="characters" />
+          <Field id="order" label="Order code (optional)" placeholder="UP-XXXXX" autoCapitalize="characters" />
           <TextArea id="message" label="Message" error={errors.message} hint="Sizing, an order, a collaboration: anything." />
           {/* Honeypot, hidden from people and assistive tech. */}
           <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] size-px opacity-0" />

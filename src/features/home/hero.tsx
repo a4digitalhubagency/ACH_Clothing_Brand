@@ -97,7 +97,7 @@ export function Hero() {
 /** Art-directed <picture>: portrait crop on phones when one is provided. */
 function CampaignPicture() {
   const image = campaign.image!;
-  const common = { alt: image.alt, sizes: "100vw", priority: true } as const;
+  const common = { alt: image.alt, sizes: "100vw", loading: "eager", fetchPriority: "high" } as const;
   const {
     props: { srcSet: desktop, ...rest },
   } = getImageProps({ ...common, ...image.desktop, quality: 82 });

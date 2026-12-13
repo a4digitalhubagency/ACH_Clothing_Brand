@@ -83,6 +83,9 @@ async function Results({ category, searchParams }: { category?: CategorySlug; se
     <>
       {!categoryEmpty && <ShopFilters colours={getColours(catalog)} resultCount={results.length} />}
       {results.length > 0 ? (
+        <>
+        {/* Screen readers navigate by headings: the product names are h3s under this. */}
+        <h2 className="sr-only">Pieces</h2>
         <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-10 sm:mt-10 sm:gap-x-6 sm:gap-y-14 lg:grid-cols-3">
           {results.map((p, i) => (
             <Reveal key={p.slug} delay={i * 0.06}>
@@ -90,6 +93,7 @@ async function Results({ category, searchParams }: { category?: CategorySlug; se
             </Reveal>
           ))}
         </div>
+        </>
       ) : (
         <EmptyState filtered={filtered && !categoryEmpty} category={category} />
       )}

@@ -33,7 +33,7 @@ export function ProductGallery({ images, name }: { images: ProductImage[]; name:
               className="relative aspect-[4/5] w-full shrink-0 snap-center bg-sand-2"
               aria-label={`Zoom ${img.view.toLowerCase()} view`}
             >
-              <Image src={img.src} alt={img.alt} fill priority={i === 0} sizes="100vw" className="object-contain p-[8%]" />
+              <Image src={img.src} alt={img.alt} fill loading={i === 0 ? "eager" : undefined} fetchPriority={i === 0 ? "high" : undefined} sizes="100vw" className="object-contain p-[8%]" />
             </button>
           ))}
         </div>
@@ -45,7 +45,8 @@ export function ProductGallery({ images, name }: { images: ProductImage[]; name:
         <span className="eyebrow absolute right-4 top-4 bg-sand/90 px-2 py-1 text-[10px]">{images[active]?.view}</span>
       </div>
 
-      {/* Desktop: editorial stack, first image full width */}
+      {/* Desktop: editorial stack, first image full width. Left lazy: phones hide
+          this grid, and a lazy image under display:none is never fetched. */}
       <div className="hidden grid-cols-2 gap-2 lg:grid">
         {images.map((img, i) => (
           <button
@@ -58,7 +59,6 @@ export function ProductGallery({ images, name }: { images: ProductImage[]; name:
               src={img.src}
               alt={img.alt}
               fill
-              priority={i === 0}
               sizes={i === 0 ? "60vw" : "30vw"}
               className="object-contain p-[8%] transition-transform duration-1000 ease-out-expo group-hover:scale-[1.04]"
             />

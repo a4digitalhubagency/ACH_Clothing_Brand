@@ -28,7 +28,7 @@ export function TilePair({ tiles, priority = false }: { tiles: [Tile, Tile]; pri
                 src={t.image.src}
                 alt={t.image.alt}
                 fill
-                priority={priority}
+                loading={priority ? "eager" : undefined}
                 sizes="(min-width: 768px) 50vw, 100vw"
                 className={cn(
                   "transition-transform duration-[1400ms] ease-out-expo group-hover:scale-[1.035]",

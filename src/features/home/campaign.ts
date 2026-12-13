@@ -23,9 +23,9 @@ export const campaign: Campaign = {
     focus: "38% 30%",
   },
   eyebrow: "Drop 001 · The Cactus Issue",
-  title: "Anything can happen.",
+  title: "Cut to be seen.",
   links: [
-    { href: "/shop", label: "Shop the drop" },
-    { href: "#look", label: "Discover the set" },
+    { href: "/shop", label: "Shop now" },
+    { href: "#new-in", label: "Explore the collection" },
   ],
 };

@@ -26,9 +26,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           fallback={
             <div className="fixed inset-x-0 top-0 z-40 border-b border-ink/10 bg-sand">
               <div className="container-page flex h-[72px] items-center gap-3">
-                {/* eslint-disable-next-line @next/next/no-img-element -- static fallback, same file the header preloads */}
-                <img src="/brand/coin.png" alt="" width={36} height={36} className="size-9 rounded-full" />
-                <span className="display text-[26px] leading-none tracking-[0.22em]">ACH</span>
+                <span className="display text-[24px] leading-none tracking-[0.18em]">UPSCALE</span>
               </div>
             </div>
           }

@@ -19,7 +19,7 @@ export function TechDrawing({ product }: { product: Product }) {
     <section className="relative overflow-hidden bg-ink text-sand">
       <div className="container-page grid items-center gap-16 py-24 lg:grid-cols-[0.9fr_1.1fr] lg:py-36">
         <div className="flex flex-col gap-8 lg:order-2">
-          <p className="eyebrow text-mist">Field notes</p>
+          <p className="eyebrow text-mist">Featured</p>
           <h2 className="display text-[clamp(44px,6vw,96px)]">
             Built to work.
             <br />

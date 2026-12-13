@@ -4,8 +4,8 @@
 export function GET() {
   return Response.json(
     {
-      name: "ACH Admin",
-      short_name: "ACH Admin",
+      name: "Upscale Admin",
+      short_name: "Upscale",
       start_url: "/admin",
       scope: "/admin",
       display: "standalone",

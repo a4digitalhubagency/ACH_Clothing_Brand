@@ -20,17 +20,17 @@ export const metadata: Metadata = {
   // Resolves relative share-image URLs to absolute ones.
   metadataBase: new URL(env.APP_URL),
   openGraph: {
-    siteName: "ACH",
+    siteName: "Upscale",
     type: "website",
-    images: [{ url: "/images/campaign/hero.webp", width: 2400, height: 1500, alt: "ACH. Anything can happen." }],
+    images: [{ url: "/images/campaign/hero.webp", width: 2400, height: 1500, alt: "Upscale" }],
   },
   twitter: { card: "summary_large_image" },
   title: {
-    default: "ACH · Anything Can Happen",
-    template: "%s · ACH",
+    default: "Upscale",
+    template: "%s · Upscale",
   },
   description:
-    "ACH. Utility pieces built for the work and cut to be seen. Est. 22.",
+    "Upscale. Utility pieces built for the work and cut to be seen.",
 };
 
 export const viewport: Viewport = {

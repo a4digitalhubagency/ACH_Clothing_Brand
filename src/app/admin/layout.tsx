@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
-  title: { default: "Admin", template: "%s · ACH Admin" },
+  title: { default: "Admin", template: "%s · Upscale Admin" },
   robots: { index: false, follow: false },
   manifest: "/admin/manifest.webmanifest",
   icons: { apple: "/brand/admin-apple-touch.png" },
-  appleWebApp: { capable: true, title: "ACH Admin", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Upscale Admin", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = { themeColor: "#f7f2e9" };

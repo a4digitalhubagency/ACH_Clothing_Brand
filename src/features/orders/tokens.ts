@@ -12,7 +12,7 @@ const ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
 export function newOrderCode() {
   let s = "";
   for (let i = 0; i < 5; i++) s += ALPHABET[randomInt(ALPHABET.length)];
-  return `ACH-22-${s}`;
+  return `UP-${s}`;
 }
 
 export function newAccessToken() {

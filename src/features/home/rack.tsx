@@ -71,8 +71,8 @@ export function Rack({ products }: { products: Product[] }) {
     <section aria-labelledby="rack-title" className="overflow-hidden bg-sand-2 py-24 lg:py-36">
       <SectionHead
         id="rack-title"
-        kicker={`On the rack · ${String(n).padStart(2, "0")} pieces`}
-        title="Off the rack"
+        kicker={`Most wanted · ${String(n).padStart(2, "0")} pieces`}
+        title="Best sellers"
         link={{ href: "/shop", label: "Shop everything" }}
         className="mb-14"
       />
