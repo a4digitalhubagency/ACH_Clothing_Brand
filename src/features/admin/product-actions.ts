@@ -1,10 +1,9 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { put } from "@vercel/blob";
 import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 
@@ -29,15 +28,33 @@ export async function uploadProductImage(form: FormData): Promise<UploadResult> 
   if (file.size > MAX_BYTES) return { ok: false, error: "That photo is too large. Try a smaller one." };
   const name = `${randomUUID()}.${file.type === "image/png" ? "png" : file.type === "image/jpeg" ? "jpg" : "webp"}`;
 
-  if (env.BLOB_READ_WRITE_TOKEN) {
-    const blob = await put(`products/${name}`, file, { access: "public", contentType: file.type, token: env.BLOB_READ_WRITE_TOKEN });
-    return { ok: true, url: blob.url };
-  }
-  if (env.NODE_ENV === "production") return { ok: false, error: "Photo storage isn't connected yet. Connect a Blob store in Vercel." };
+  if (env.CLOUDINARY_URL) return toCloudinary(file, env.CLOUDINARY_URL);
+  if (env.NODE_ENV === "production") return { ok: false, error: "Photo storage isn't connected yet. Set CLOUDINARY_URL." };
   const dir = join(process.cwd(), "public", "uploads");
   await mkdir(dir, { recursive: true });
   await writeFile(join(dir, name), Buffer.from(await file.arrayBuffer()));
   return { ok: true, url: `/uploads/${name}` };
+}
+
+/** Signed upload to Cloudinary's REST API; no SDK needed for one call. */
+async function toCloudinary(file: File, url: string): Promise<UploadResult> {
+  const [, key, secret, cloud] = url.match(/^cloudinary:\/\/([^:]+):([^@]+)@(.+)$/)!;
+  const folder = "products";
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const signature = createHash("sha1").update(`folder=${folder}&timestamp=${timestamp}${secret}`).digest("hex");
+  const body = new FormData();
+  body.set("file", file);
+  body.set("folder", folder);
+  body.set("timestamp", timestamp);
+  body.set("api_key", key);
+  body.set("signature", signature);
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${cloud}/image/upload`, { method: "POST", body });
+  const json = (await res.json().catch(() => null)) as { secure_url?: string; error?: { message: string } } | null;
+  if (!res.ok || !json?.secure_url) {
+    console.error("[upload] cloudinary failed", res.status, json?.error?.message);
+    return { ok: false, error: "Upload failed. Try again." };
+  }
+  return { ok: true, url: json.secure_url };
 }
 
 const text = (max: number) => z.string().trim().max(max);

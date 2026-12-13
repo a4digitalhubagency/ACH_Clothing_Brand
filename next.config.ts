@@ -9,8 +9,8 @@ const nextConfig: NextConfig = {
   // Next serves only listed qualities: the hero uses 78/82, the zoom view 90.
   images: {
     qualities: [75, 78, 82, 90],
-    // Product photos uploaded in the admin live in Vercel Blob.
-    remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
+    // Product photos uploaded in the admin live on Cloudinary.
+    remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
   },
   turbopack: {
     rules: {
