@@ -54,7 +54,7 @@ async function needingAttention() {
 
 export async function getToday() {
   const since = startOfStoreDay();
-  const [toShip, attention, sales, messages, messageCount, wanted] = await Promise.all([
+  const [toShip, attention, sales] = await Promise.all([
     db.order.findMany({ where: { status: { in: TO_SHIP } }, select: cardSelect, orderBy: { paidAt: "asc" } }),
     needingAttention(),
     db.order.groupBy({
@@ -63,29 +63,12 @@ export async function getToday() {
       _sum: { total: true },
       _count: true,
     }),
-    db.contactMessage.findMany({ where: { handledAt: null }, orderBy: { createdAt: "desc" }, take: 3 }),
-    db.contactMessage.count({ where: { handledAt: null } }),
-    // Sold-out sizes with people waiting: a restock here is a sale already lined up.
-    db.variant.findMany({
-      where: { stock: 0, product: { status: "ACTIVE" }, stockAlerts: { some: { notifiedAt: null } } },
-      select: {
-        id: true,
-        size: true,
-        product: { select: { name: true, images: { orderBy: { position: "asc" }, take: 1, select: { url: true } } } },
-        _count: { select: { stockAlerts: { where: { notifiedAt: null } } } },
-      },
-    }),
   ]);
   // Flagged orders wait under "Needs a look" until handled, not in the shipping queue.
   const flagged = new Set(attention.map((o) => o.id));
   return {
     toShip: toShip.filter((o) => !flagged.has(o.id)),
     attention,
-    messages,
-    messageCount,
-    restock: wanted
-      .map((v) => ({ id: v.id, name: v.product.name, size: v.size, image: v.product.images[0]?.url ?? null, waiting: v._count.stockAlerts }))
-      .sort((a, b) => b.waiting - a.waiting),
     sales: sales.map((s) => ({ currency: s.currency as Currency, total: s._sum.total ?? 0, count: s._count })),
   };
 }

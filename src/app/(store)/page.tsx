@@ -1,6 +1,5 @@
 import { SectionHead } from "@/components/ui/section-head";
-import { ShopTheSet } from "@/features/catalog/components/shop-the-set";
-import { getCatalog, getCategories, getLooks } from "@/features/catalog/repo";
+import { getCatalog, getCategories } from "@/features/catalog/repo";
 import { Hero } from "@/features/home/hero";
 import { Manifesto } from "@/features/home/manifesto";
 import { Rack } from "@/features/home/rack";
@@ -12,7 +11,7 @@ import { TilePair, type Tile } from "@/features/home/tiles";
 const TONES = ["bg-[#ebe5d9]", "bg-[#e2dacb]"];
 
 export default async function HomePage() {
-  const [products, looks, categories] = await Promise.all([getCatalog(), getLooks(), getCategories()]);
+  const [products, categories] = await Promise.all([getCatalog(), getCategories()]);
   // Field notes needs a piece with drawn callouts; New in leads with the newest two.
   const featured = products.find((p) => p.callouts.length > 0);
   const newIn = [...products].sort((a, b) => b.releasedAt.localeCompare(a.releasedAt)).slice(0, 2);
@@ -49,7 +48,7 @@ export default async function HomePage() {
       <Hero />
 
       {newTiles.length === 2 && (
-        <section aria-labelledby="new-title" className="bg-sand pt-24 lg:pt-32">
+        <section id="new-in" aria-labelledby="new-title" className="scroll-mt-[72px] bg-sand pt-24 lg:pt-32">
           <SectionHead id="new-title" kicker="New in" title="The Cactus Issue" className="mb-14" />
           <TilePair tiles={newTiles as [Tile, Tile]} />
         </section>
@@ -58,12 +57,6 @@ export default async function HomePage() {
       <Rack products={products} />
 
       {featured && <TechDrawing product={featured} />}
-
-      {looks.length > 0 && (
-        <div id="look" className="scroll-mt-[72px]">
-          <ShopTheSet looks={looks} products={products} tone="light" />
-        </div>
-      )}
 
       {categoryTiles.length === 2 && (
         <section aria-labelledby="cat-title" className="border-t border-ink/10 bg-sand pt-24 lg:pt-32">

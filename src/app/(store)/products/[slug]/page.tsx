@@ -7,9 +7,8 @@ import { Reveal } from "@/components/ui/reveal";
 import { ProductCard } from "@/features/catalog/components/product-card";
 import { ProductGallery } from "@/features/catalog/components/product-gallery";
 import { ProductPurchase } from "@/features/catalog/components/product-purchase";
-import { ShopTheSet } from "@/features/catalog/components/shop-the-set";
-import { getLookFor, getRelated } from "@/features/catalog/queries";
-import { getCatalog, getCategories, getLooks, getProductBySlug } from "@/features/catalog/repo";
+import { getRelated } from "@/features/catalog/queries";
+import { getCatalog, getCategories, getProductBySlug } from "@/features/catalog/repo";
 import type { Product } from "@/features/catalog/types";
 import { getDestinations } from "@/features/checkout/shipping";
 import { env } from "@/lib/env";
@@ -27,7 +26,7 @@ export async function generateMetadata({ params }: PageProps<"/products/[slug]">
     title: p.name,
     description: p.description,
     alternates: { canonical: `/products/${p.slug}` },
-    openGraph: { title: `${p.name} · ACH`, description: p.tagline || p.description, images: image ? [{ url: image.src, alt: image.alt }] : undefined },
+    openGraph: { title: `${p.name} · Upscale`, description: p.tagline || p.description, images: image ? [{ url: image.src, alt: image.alt }] : undefined },
   };
 }
 
@@ -61,12 +60,11 @@ function ProductSkeleton() {
 
 async function ProductDetail({ params }: Pick<PageProps<"/products/[slug]">, "params">) {
   const { slug } = await params;
-  const [catalog, looks, categories, destinations] = await Promise.all([getCatalog(), getLooks(), getCategories(), getDestinations()]);
+  const [catalog, categories, destinations] = await Promise.all([getCatalog(), getCategories(), getDestinations()]);
   const product = catalog.find((p) => p.slug === slug);
   if (!product) notFound();
   const category = categories.find((c) => c.slug === product.category);
-  const look = getLookFor(looks, slug);
-  const related = getRelated(catalog, slug).filter((p) => !look?.pieces.some((x) => x.slug === p.slug));
+  const related = getRelated(catalog, slug);
 
   return (
     <div className="pb-20 pt-[72px] lg:pb-0">
@@ -87,12 +85,6 @@ async function ProductDetail({ params }: Pick<PageProps<"/products/[slug]">, "pa
           </div>
         </div>
       </div>
-
-      {look && (
-        <div className="mt-24 lg:mt-32">
-          <ShopTheSet looks={[look]} products={catalog} tone="light" heading="Complete the set" />
-        </div>
-      )}
 
       {related.length > 0 && (
         <section className="container-page py-24 lg:py-32">
@@ -129,7 +121,7 @@ function ProductJsonLd({ product, category }: { product: Product; category?: str
     sku: product.variants[0]?.sku,
     color: product.colour.name,
     category,
-    brand: { "@type": "Brand", name: "ACH" },
+    brand: { "@type": "Brand", name: "Upscale" },
     offers: (["USD", "NGN"] as const).map((currency) => ({
       "@type": "Offer",
       url,

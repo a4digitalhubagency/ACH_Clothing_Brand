@@ -1,6 +1,6 @@
 import type { Currency } from "@/lib/money";
 
-import type { CategorySlug, Look, Product, SortKey } from "./types";
+import type { CategorySlug, Product, SortKey } from "./types";
 
 // Pure helpers over catalogue data. No I/O here: the server reads the data
 // through ./repo.ts and passes it in, and client components can import these.
@@ -35,11 +35,6 @@ export function isInStock(p: Product) {
 
 export function getRelated(products: Product[], slug: string, limit = 4) {
   return products.filter((p) => p.slug !== slug).slice(0, limit);
-}
-
-/** The first look a product appears in, for "Complete the set" on its page. */
-export function getLookFor(looks: Look[], slug: string): Look | undefined {
-  return looks.find((l) => l.pieces.some((p) => p.slug === slug));
 }
 
 export function filterProducts(products: Product[], f: ShopFilters) {

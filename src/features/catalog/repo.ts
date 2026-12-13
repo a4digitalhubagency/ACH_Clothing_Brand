@@ -5,7 +5,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 
-import type { Category, Look, Product } from "./types";
+import type { Category, Product } from "./types";
 
 // Catalogue reads. Each is a cached function: the output lands in the static
 // shell at build time and is reused across requests. Anything that changes the
@@ -53,7 +53,7 @@ function toProduct(row: ProductRow, now: number): Product {
   };
 }
 
-/** Every product on sale, best sellers first. Only products priced in every currency are sellable. */
+/** Every product on sale, best sellers first. Only products with a photo, a size and a price in every currency are sellable. */
 export async function getCatalog(): Promise<Product[]> {
   "use cache";
   cacheTag(CATALOG_TAG);
@@ -65,7 +65,7 @@ export async function getCatalog(): Promise<Product[]> {
     orderBy: [{ popularity: "desc" }, { createdAt: "asc" }],
   });
   const now = Date.now();
-  return rows.filter((r) => r.prices.length === 2).map((r) => toProduct(r, now));
+  return rows.filter((r) => r.prices.length === 2 && r.images.length > 0 && r.variants.length > 0).map((r) => toProduct(r, now));
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | undefined> {
@@ -78,29 +78,4 @@ export async function getCategories(): Promise<Category[]> {
   cacheLife("hours");
 
   return db.category.findMany({ orderBy: { position: "asc" }, select: { slug: true, name: true, blurb: true } });
-}
-
-/** Published looks whose pieces are all on sale. */
-export async function getLooks(): Promise<Look[]> {
-  "use cache";
-  cacheTag(CATALOG_TAG);
-  cacheLife("hours");
-
-  const rows = await db.look.findMany({
-    where: { published: true },
-    orderBy: { position: "asc" },
-    include: { pieces: { orderBy: { position: "asc" }, include: { product: { select: { slug: true, status: true } } } } },
-  });
-  return rows
-    .filter((l) => l.pieces.length > 0 && l.pieces.every((p) => p.product.status === "ACTIVE"))
-    .map((l) => ({
-      slug: l.slug,
-      title: l.title,
-      image: l.imageUrl ? { src: l.imageUrl, alt: l.imageAlt ?? l.title } : undefined,
-      pieces: l.pieces.map((p) => ({
-        slug: p.product.slug,
-        pin: { x: p.pinX, y: p.pinY },
-        frame: { left: p.frameLeft, top: p.frameTop, width: p.frameWidth, z: p.frameZ },
-      })),
-    }));
 }

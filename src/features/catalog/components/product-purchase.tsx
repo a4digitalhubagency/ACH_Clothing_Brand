@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { CheckIcon, ChevronDown, TruckIcon } from "@/components/ui/icons";
@@ -17,7 +17,6 @@ import { formatMoney } from "@/lib/money";
 import { useIsClient } from "@/lib/use-stored";
 
 import { DURATION, EASE } from "@/lib/motion";
-import { requestStockAlert } from "../actions";
 import type { Product } from "../types";
 
 type AddState = "idle" | "added";
@@ -132,7 +131,9 @@ export function ProductPurchase({ product, destinations }: { product: Product; d
 
       <div ref={ctaRef} className="flex flex-col gap-3">
         {soldOut ? (
-          <NotifyMe key={variant!.sku} sku={variant!.sku} size={variant!.size} />
+          <Button size="lg" disabled className="w-full">
+            {variant!.size} is sold out
+          </Button>
         ) : (
           <>
             <Button size="lg" onClick={() => addToBag()} className={cn("w-full", state === "added" && "bg-verdigris-deep hover:bg-verdigris-deep")}>
@@ -213,65 +214,6 @@ function Accordion({ title, children, defaultOpen, id }: { title: string; childr
       </summary>
       <div className="pb-6 text-[14px] leading-relaxed text-ink/80">{children}</div>
     </details>
-  );
-}
-
-function NotifyMe({ sku, size }: { sku: string; size: string }) {
-  const [done, setDone] = useState(false);
-  const [error, setError] = useState("");
-  const [pending, start] = useTransition();
-  if (done)
-    return (
-      <motion.p
-        role="status"
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex items-center gap-3 bg-sand-2 p-4 text-[14px]"
-      >
-        <CheckIcon className="size-4 shrink-0 text-verdigris-deep" /> You’re on the list for {size}. One email when it’s back, then nothing else.
-      </motion.p>
-    );
-  return (
-    <form
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        const email = String(new FormData(e.currentTarget).get("email") ?? "").trim();
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError("Enter a valid email address.");
-        start(async () => {
-          const res = await requestStockAlert({ email, sku });
-          if (res.ok) setDone(true);
-          else setError(res.error);
-        });
-      }}
-      className="flex flex-col gap-2 bg-sand-2 p-4"
-    >
-      <label htmlFor="notify" className="text-[14px]">
-        <span className="font-medium">{size} is sold out.</span> Get one email when it’s back.
-      </label>
-      <div className="flex gap-2">
-        <input
-          id="notify"
-          name="email"
-          type="email"
-          autoComplete="email"
-          inputMode="email"
-          placeholder="you@example.com"
-          aria-invalid={!!error}
-          aria-describedby={error ? "notify-error" : undefined}
-          onChange={() => setError("")}
-          className={cn("h-12 w-full min-w-0 flex-1 border bg-sand px-3 text-[16px] focus:outline-none", error ? "border-danger" : "border-ink/15 focus:border-ink")}
-        />
-        <Button type="submit" disabled={pending}>
-          {pending ? "Saving…" : "Notify me"}
-        </Button>
-      </div>
-      {error && (
-        <p id="notify-error" className="text-[12px] text-danger">
-          {error}
-        </p>
-      )}
-    </form>
   );
 }
 

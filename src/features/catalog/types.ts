@@ -51,19 +51,3 @@ export type Product = {
 
 export type SortKey = "featured" | "newest" | "price-asc" | "price-desc" | "popular";
 
-/**
- * A styled outfit. `image` is a model photo once the shoot lands; until then
- * the stage composes the pieces' front flats using each piece's `frame`.
- */
-export type Look = {
-  slug: string;
-  title: string;
-  image?: { src: string; alt: string };
-  pieces: Array<{
-    slug: string;
-    /** Pin position on the stage, in % */
-    pin: { x: number; y: number };
-    /** Where the flat sits on the composed stage, in % of stage width */
-    frame: { left: number; top: number; width: number; z: number };
-  }>;
-};

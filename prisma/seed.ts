@@ -1,5 +1,5 @@
 // Seeds the catalogue the storefront preview runs on today (the Cactus pieces,
-// the placeholder garments and the looks), plus SAMPLE shipping rates and the
+// the placeholder garments), plus SAMPLE shipping rates and the
 // preview promo code. Safe to run repeatedly: rows are upserted by their
 // natural keys and each product's children are replaced in one transaction.
 //
@@ -13,7 +13,7 @@ import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { PrismaClient } from "../src/generated/prisma/client";
-import { categories as CATEGORIES, looks, products } from "./seed-data";
+import { categories as CATEGORIES, products } from "./seed-data";
 
 const url = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
 if (!url) throw new Error("Set DIRECT_URL (or DATABASE_URL) before seeding.");
@@ -43,7 +43,6 @@ async function main() {
     categoryIds.set(c.slug, row.id);
   }
 
-  const productIds = new Map<string, string>();
   for (const p of products) {
     const fields = {
       name: p.name,
@@ -58,7 +57,7 @@ async function main() {
       categoryId: categoryIds.get(p.category)!,
     };
 
-    const id = await db.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       const row = await tx.product.upsert({ where: { slug: p.slug }, create: { slug: p.slug, ...fields }, update: fields });
 
       // Children have no natural key worth upserting on: replace them.
@@ -88,29 +87,6 @@ async function main() {
           update: { size: v.size, stock: v.stock, position, productId: row.id },
         });
       }
-      return row.id;
-    });
-    productIds.set(p.slug, id);
-  }
-
-  for (const [position, l] of looks.entries()) {
-    await db.$transaction(async (tx) => {
-      const fields = { title: l.title, imageUrl: l.image?.src ?? null, imageAlt: l.image?.alt ?? null, position, published: true };
-      const row = await tx.look.upsert({ where: { slug: l.slug }, create: { slug: l.slug, ...fields }, update: fields });
-      await tx.lookPiece.deleteMany({ where: { lookId: row.id } });
-      await tx.lookPiece.createMany({
-        data: l.pieces.map((piece, i) => ({
-          lookId: row.id,
-          productId: productIds.get(piece.slug)!,
-          position: i,
-          pinX: piece.pin.x,
-          pinY: piece.pin.y,
-          frameLeft: piece.frame.left,
-          frameTop: piece.frame.top,
-          frameWidth: piece.frame.width,
-          frameZ: piece.frame.z,
-        })),
-      });
     });
   }
 
@@ -134,12 +110,12 @@ async function main() {
 
   // The preview promo code. Remove or deactivate before launch.
   await db.promoCode.upsert({
-    where: { code: "ACH10" },
-    create: { code: "ACH10", percentOff: 10 },
+    where: { code: "UP10" },
+    create: { code: "UP10", percentOff: 10 },
     update: { percentOff: 10, active: true },
   });
 
-  console.log(`Seeded ${CATEGORIES.length} categories, ${products.length} products, ${looks.length} looks, ${ZONES.length} shipping zones.`);
+  console.log(`Seeded ${CATEGORIES.length} categories, ${products.length} products, ${ZONES.length} shipping zones.`);
 }
 
 main()
