@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { enqueue, flushSoon } from "@/features/email/outbox";
+import { enqueue, flushSoon, overHourlyCap } from "@/features/email/outbox";
 import { absolute, customerSignIn } from "@/features/email/templates";
 import { hashToken, newAccessToken } from "@/features/orders/tokens";
 import { db } from "@/lib/db";
@@ -24,6 +24,7 @@ export async function requestAccountLink(_: LinkState, form: FormData): Promise<
   const email = parsed.data;
   const next = safeNext(form.get("next"));
 
+  if (await overHourlyCap("account-link")) return { error: "Too many sign-in requests right now. Try again in a few minutes." };
   const recent = await db.customerLoginToken.count({ where: { email, createdAt: { gt: new Date(Date.now() - 10 * 60_000) } } });
   if (recent < 3) {
     const { token, hash } = newAccessToken();

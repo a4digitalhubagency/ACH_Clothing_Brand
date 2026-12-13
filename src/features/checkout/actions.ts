@@ -10,6 +10,7 @@ import { CATALOG_TAG } from "@/features/catalog/repo";
 import { HOLD_MINUTES, releaseExpiredHolds } from "@/features/orders/holds";
 import { startPayment } from "@/features/payments/start";
 import { newAccessToken, newOrderCode, orderCookie } from "@/features/orders/tokens";
+import { clientIpHash } from "@/lib/client-ip";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { CURRENCIES } from "@/lib/money";
@@ -38,7 +39,7 @@ const Input = z.object({
   marketing: z.boolean().default(false),
   saveAddress: z.boolean().default(false),
   lines: z
-    .array(z.object({ sku: z.string().min(1).max(64), qty: z.number().int().min(1).max(10) }))
+    .array(z.object({ sku: z.string().min(1).max(64), qty: z.number().int().min(1).max(5) }))
     .min(1, "Your bag is empty.")
     .max(30),
 });
@@ -78,12 +79,24 @@ export async function placeOrder(raw: CheckoutInput): Promise<PlaceOrderResult> 
 
   // Merge repeated SKUs: one row per variant keeps the stock maths honest.
   const customer = await getCustomer();
+
+  // Unpaid orders hold stock for HOLD_MINUTES. Cap how many one person can
+  // have open, so nobody can keep sizes "sold out" without paying.
+  const ipHash = await clientIpHash();
+  const since = new Date(Date.now() - HOLD_MINUTES * 60_000);
+  const [byEmail, byIp] = await Promise.all([
+    db.order.count({ where: { status: "PENDING_PAYMENT", email: input.email.toLowerCase(), createdAt: { gt: since } } }),
+    ipHash ? db.order.count({ where: { status: "PENDING_PAYMENT", clientIpHash: ipHash, createdAt: { gt: since } } }) : 0,
+  ]);
+  if (byEmail >= 2 || byIp >= 3) {
+    return { ok: false, error: "You already have unpaid orders holding pieces. Pay for one from its order page, or try again in 30 minutes." };
+  }
   const wanted = new Map<string, number>();
-  for (const l of input.lines) wanted.set(l.sku, Math.min((wanted.get(l.sku) ?? 0) + l.qty, 10));
+  for (const l of input.lines) wanted.set(l.sku, Math.min((wanted.get(l.sku) ?? 0) + l.qty, 5));
 
   for (let attempt = 0; ; attempt++) {
     try {
-      const { id, code, token } = await createOrder(input, wanted, customer?.id);
+      const { id, code, token } = await createOrder(input, wanted, customer?.id, ipHash);
 
       const jar = await cookies();
       jar.set(orderCookie(code).name, token, {
@@ -120,7 +133,7 @@ export async function placeOrder(raw: CheckoutInput): Promise<PlaceOrderResult> 
   }
 }
 
-async function createOrder(input: z.output<typeof Input>, wanted: Map<string, number>, userId?: string) {
+async function createOrder(input: z.output<typeof Input>, wanted: Map<string, number>, userId?: string, ipHash?: string | null) {
   const { token, hash } = newAccessToken();
   const code = newOrderCode();
   const currency = input.currency;
@@ -212,6 +225,7 @@ async function createOrder(input: z.output<typeof Input>, wanted: Map<string, nu
           email: input.email.toLowerCase(),
           phone: input.phone,
           userId,
+          clientIpHash: ipHash,
           currency,
           subtotal,
           discount,

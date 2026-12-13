@@ -24,7 +24,7 @@ export type UploadResult = { ok: true; url: string } | { ok: false; error: strin
 export async function uploadProductImage(form: FormData): Promise<UploadResult> {
   await requireAdmin();
   const file = form.get("file");
-  if (!(file instanceof File) || !file.type.startsWith("image/")) return { ok: false, error: "That isn't a photo." };
+  if (!(file instanceof File) || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) return { ok: false, error: "Use a JPEG, PNG or WebP photo." };
   if (file.size > MAX_BYTES) return { ok: false, error: "That photo is too large. Try a smaller one." };
   const name = `${randomUUID()}.${file.type === "image/png" ? "png" : file.type === "image/jpeg" ? "jpg" : "webp"}`;
 

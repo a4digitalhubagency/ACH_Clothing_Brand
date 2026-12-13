@@ -23,6 +23,19 @@ export async function enqueue(tx: Client, dedupeKey: string, kind: string, to: s
   });
 }
 
+/**
+ * Public forms can send email to any address. These caps keep a script from
+ * spending the day's sending quota, which order emails depend on.
+ */
+const HOURLY_CAP: Record<string, number> = { "contact-ack": 10, "contact-admin": 20, "account-link": 20, welcome: 20 };
+
+export async function overHourlyCap(kind: string) {
+  const cap = HOURLY_CAP[kind];
+  if (!cap) return false;
+  const sent = await db.emailOutbox.count({ where: { kind, createdAt: { gt: new Date(Date.now() - 3_600_000) } } });
+  return sent >= cap;
+}
+
 /** Sends what's queued once the response is out. The cron picks up anything this misses. */
 export function flushSoon() {
   after(() => drainOutbox().catch((e) => console.error("[email] drain failed", e)));

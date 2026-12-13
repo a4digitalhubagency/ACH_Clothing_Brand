@@ -275,10 +275,12 @@ model Order {
   linkTokenHash   String?
   status          OrderStatus @default(PENDING_PAYMENT)
 
-  email  String
-  phone  String
-  userId String?
-  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  email        String
+  phone        String
+  /// Hash of the buyer's IP, to cap unpaid orders holding stock. Never the IP itself.
+  clientIpHash String?
+  userId       String?
+  user         User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   currency      Currency
   subtotal      Int
@@ -316,6 +318,7 @@ model Order {
   events       OrderEvent[]
 
   @@index([email])
+  @@index([clientIpHash, status])
   @@index([status, createdAt])
 }
 

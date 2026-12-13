@@ -27,8 +27,8 @@ async function Order({ params, searchParams }: PageProps<"/order/[code]">) {
   if (!/^UP-[A-Z0-9]{5}$/.test(code)) notFound();
 
   const view = await getOrderForViewer(code);
-  if (view.state === "missing") notFound();
-  if (view.state === "locked") return <Locked code={code} />;
+  // A made-up code looks the same as someone else's, so codes can't be probed.
+  if (view.state !== "open") return <Locked code={code} />;
   const notice = sp.payment === "declined" ? "declined" : sp.paid === "1" ? "returned" : undefined;
   return <OrderView order={toViewModel(view.order)} notice={notice} />;
 }

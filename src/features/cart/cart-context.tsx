@@ -25,7 +25,7 @@ type Action =
   | { type: "promo"; promo: Promo | null }
   | { type: "clear" };
 
-const MAX_QTY = 10;
+export const MAX_QTY = 5;
 const EMPTY: State = { lines: [], promo: null };
 
 function parse(raw: string | null): State {

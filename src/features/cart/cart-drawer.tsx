@@ -10,7 +10,7 @@ import { CloseIcon, MinusIcon, PlusIcon, TruckIcon } from "@/components/ui/icons
 import { useDialog } from "@/components/ui/use-dialog";
 import { useCurrency } from "@/features/currency/currency-context";
 
-import { useCart, type CartLine } from "./cart-context";
+import { MAX_QTY, useCart, type CartLine } from "./cart-context";
 import { EASE } from "@/lib/motion";
 
 export function CartDrawer() {
@@ -164,7 +164,7 @@ export function CartDrawer() {
                               </span>
                               <button
                                 aria-label={`Increase quantity of ${l.product.name}`}
-                                disabled={l.qty >= Math.min(l.stock, 10)}
+                                disabled={l.qty >= Math.min(l.stock, MAX_QTY)}
                                 onClick={() => cart.setQty(l.sku, l.qty + 1)}
                                 className="inline-flex size-9 items-center justify-center disabled:text-ink/25"
                               >

@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { db } from "@/lib/db";
 
-import { enqueue, flushSoon } from "@/features/email/outbox";
+import { enqueue, flushSoon, overHourlyCap } from "@/features/email/outbox";
 import { contactAck, contactAdmin } from "@/features/email/templates";
 import { env } from "@/lib/env";
 
@@ -36,12 +36,13 @@ export async function sendContactMessage(raw: z.input<typeof Input>): Promise<Co
   try {
     const subject = order ? `Order ${order.toUpperCase()}` : null;
     const address = email.toLowerCase();
+    if (await overHourlyCap("contact-admin")) return { ok: false, error: "We’re getting a lot of messages right now. Please try again in an hour, or email us directly." };
     const id = randomUUID();
     await db.$transaction(async (tx) => {
       if (env.ADMIN_NOTIFICATION_EMAIL) {
         await enqueue(tx, `contact-admin:${id}`, "contact-admin", env.ADMIN_NOTIFICATION_EMAIL, contactAdmin({ name, email: address, subject, message }), address);
       }
-      await enqueue(tx, `contact-ack:${id}`, "contact-ack", address, contactAck(name.split(" ")[0]));
+      if (!(await overHourlyCap("contact-ack"))) await enqueue(tx, `contact-ack:${id}`, "contact-ack", address, contactAck());
     });
     flushSoon();
     return { ok: true };

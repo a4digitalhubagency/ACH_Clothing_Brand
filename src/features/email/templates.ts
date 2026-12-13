@@ -162,15 +162,15 @@ export function welcome(): Email {
   };
 }
 
-export function contactAck(firstName: string): Email {
+export function contactAck(): Email {
   return {
     subject: "We have your message",
     html: layout({
       preheader: "A person reads every message.",
-      title: `Thank you, ${firstName}.`,
+      title: "Thank you for writing.",
       body: p("Your message reached client services. A person reads every one and will reply to this address.") + muted("If it’s about an order, reply here with anything you’d like to add."),
     }),
-    text: `Thank you, ${firstName}.\n\nYour message reached client services. A person will reply to this address.`,
+    text: `Thank you for writing.\n\nYour message reached client services. A person will reply to this address.`,
   };
 }
 

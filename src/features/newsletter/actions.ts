@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 
-import { enqueue, flushSoon } from "@/features/email/outbox";
+import { enqueue, flushSoon, overHourlyCap } from "@/features/email/outbox";
 import { welcome } from "@/features/email/templates";
 import { db } from "@/lib/db";
 
@@ -15,9 +15,10 @@ export async function subscribe(raw: { email: string; website?: string }): Promi
   if (!parsed.success) return { ok: false, error: "That email doesn't look right. Check for typos." };
   const email = parsed.data.toLowerCase();
   try {
+    const quiet = await overHourlyCap("welcome");
     await db.$transaction(async (tx) => {
       await tx.newsletterSubscriber.upsert({ where: { email }, create: { email }, update: { unsubscribedAt: null } });
-      await enqueue(tx, `welcome:${email}`, "welcome", email, welcome()); // once per address, ever
+      if (!quiet) await enqueue(tx, `welcome:${email}`, "welcome", email, welcome()); // once per address, ever
     });
     flushSoon();
     return { ok: true };
