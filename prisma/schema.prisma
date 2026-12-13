@@ -1,4 +1,4 @@
-// ACH data model.
+// Upscale data model.
 // Conventions:
 //   - Money is stored as Int in minor units (kobo / cents) alongside a currency
 //     code. Convert to Bachs' decimal strings only at the payment boundary.
@@ -66,12 +66,11 @@ model Product {
   categoryId String
   category   Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
 
-  prices     ProductPrice[]
-  images     ProductImage[]
-  variants   Variant[]
-  specs      ProductSpec[]
-  callouts   ProductCallout[]
-  lookPieces LookPiece[]
+  prices   ProductPrice[]
+  images   ProductImage[]
+  variants Variant[]
+  specs    ProductSpec[]
+  callouts ProductCallout[]
 
   @@index([status, categoryId])
 }
@@ -137,51 +136,13 @@ model Variant {
 
   reservations StockReservation[]
   orderLines   OrderLine[]
-  stockAlerts  StockAlert[]
 
   @@unique([productId, size])
 }
 
 // ---------------------------------------------------------------------------
-// Looks (Shop the set)
-// ---------------------------------------------------------------------------
-
-model Look {
-  id        String      @id @default(cuid())
-  slug      String      @unique
-  title     String
-  /// Model photo. Without one, the stage composes the pieces' front flats.
-  imageUrl  String?
-  imageAlt  String?
-  position  Int         @default(0)
-  published Boolean     @default(false)
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
-  pieces    LookPiece[]
-}
-
-/// A product in a look, with its pin (on the photo or stage) and its frame on
-/// the composed stage. All values are percentages of the stage.
-model LookPiece {
-  lookId     String
-  productId  String
-  position   Int     @default(0)
-  pinX       Float
-  pinY       Float
-  frameLeft  Float
-  frameTop   Float
-  frameWidth Float
-  frameZ     Int     @default(1)
-  look       Look    @relation(fields: [lookId], references: [id], onDelete: Cascade)
-  product    Product @relation(fields: [productId], references: [id], onDelete: Restrict)
-
-  @@id([lookId, productId])
-  @@index([productId])
-}
-
-// ---------------------------------------------------------------------------
 // Customers
-// Auth tables are added with the accounts step; User is the anchor they attach to.
+// Accounts sign in by emailed link, like the admin; no passwords.
 // ---------------------------------------------------------------------------
 
 enum Role {
@@ -190,14 +151,39 @@ enum Role {
 }
 
 model User {
-  id        String    @id @default(cuid())
-  email     String    @unique
+  id        String            @id @default(cuid())
+  email     String            @unique
   name      String?
-  role      Role      @default(CUSTOMER)
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  role      Role              @default(CUSTOMER)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
   addresses Address[]
   orders    Order[]
+  sessions  CustomerSession[]
+}
+
+/// One-time sign-in link for a customer. Stores a hash; the link has the secret.
+model CustomerLoginToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  email     String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([email, createdAt])
+}
+
+model CustomerSession {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  userId     String
+  expiresAt  DateTime
+  lastSeenAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Address {
@@ -278,16 +264,16 @@ enum OrderStatus {
 
 model Order {
   /// Internal id. Customers see `code`.
-  id     String      @id @default(cuid())
-  /// Human-facing, e.g. ACH-22-7K4QX. Used in emails and the confirmation URL.
-  code   String      @unique
+  id              String      @id @default(cuid())
+  /// Human-facing, e.g. UP-7K4QX. Used in emails and the confirmation URL.
+  code            String      @unique
   /// SHA-256 of the secret in the buyer's cookie (and later, their email link).
   /// The code alone is guessable, so it never unlocks names or addresses.
   accessTokenHash String
   /// Hash of the secret in emailed order links. Opening one sets the
   /// browser cookie, so the order opens on any device the buyer reads mail on.
   linkTokenHash   String?
-  status OrderStatus @default(PENDING_PAYMENT)
+  status          OrderStatus @default(PENDING_PAYMENT)
 
   email  String
   phone  String
@@ -514,28 +500,4 @@ model NewsletterSubscriber {
   email          String    @unique
   createdAt      DateTime  @default(now())
   unsubscribedAt DateTime?
-}
-
-/// "Email me when it's back": one row per person per sold-out size. The
-/// restock job emails everyone waiting and stamps notifiedAt.
-model StockAlert {
-  id         String    @id @default(cuid())
-  email      String
-  variantId  String
-  createdAt  DateTime  @default(now())
-  notifiedAt DateTime?
-  variant    Variant   @relation(fields: [variantId], references: [id], onDelete: Cascade)
-
-  @@unique([email, variantId])
-  @@index([variantId, notifiedAt])
-}
-
-model ContactMessage {
-  id        String    @id @default(cuid())
-  name      String
-  email     String
-  subject   String?
-  message   String
-  createdAt DateTime  @default(now())
-  handledAt DateTime?
 }

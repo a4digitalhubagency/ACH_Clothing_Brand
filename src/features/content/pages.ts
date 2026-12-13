@@ -11,11 +11,10 @@ export type ContentPage = {
 export const PAGES: ContentPage[] = [
   {
     slug: "about",
-    title: "About ACH",
-    intro: "Anything can happen. Est. 22.",
+    title: "About Upscale",
+    intro: "Utility pieces built for the work and cut to be seen.",
     sections: [
-      { heading: "The coin", body: "A workman with a shovel, struck in silver, ringed by four words. That's the whole idea: the work, and what it makes possible." },
-      { heading: "The clothes", body: "[Brand story from the client: who ACH is for, where the pieces are made, and how each drop comes together.]" },
+      { heading: "The clothes", body: "[Brand story from the client: who Upscale is for, where the pieces are made, and how each drop comes together.]" },
     ],
   },
   {
@@ -24,8 +23,9 @@ export const PAGES: ContentPage[] = [
     intro: "The short answers. Anything else, write to us.",
     faqs: [
       { q: "Where do you ship?", a: "Nigeria, the United States, Canada and Europe. [Delivery windows per region from client.]" },
+      { q: "Do I need an account?", a: "No. You can check out as a guest. An account, made with just your email, keeps your orders and saved addresses in one place." },
       { q: "Which currencies can I pay in?", a: "Prices show in US dollars or naira. Cards are charged in USD or NGN; if your card is in another currency, your bank converts it." },
-      { q: "How do I track my order?", a: "Your order code (it starts with ACH-22) is in your confirmation email. Sign in to your account to see its status, or contact us with the code." },
+      { q: "How do I track my order?", a: "Your order code (it starts with UP-) is in your confirmation email. The “View your order” button in that email shows its status, and once it ships we email you the tracking link. With an account, every order you’ve placed with that email is under Your account." },
       { q: "Can I return something?", a: "[Returns policy from client.]" },
       { q: "How do sizes run?", a: "Each product page has a size guide. [Fit notes from client.]" },
     ],

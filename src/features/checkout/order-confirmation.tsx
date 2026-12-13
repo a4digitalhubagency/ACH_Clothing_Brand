@@ -36,6 +36,8 @@ export type OrderViewModel = {
   shipping: string;
   total: string;
   currency: string;
+  /** Placed as a guest: offer an account so it's easy to find later. */
+  guest: boolean;
 };
 
 const STEPS = ["Placed", "Paid", "Packed", "Shipped", "Delivered"] as const;
@@ -97,6 +99,15 @@ export function OrderView({ order, notice }: { order: OrderViewModel; notice?: N
             )}
           </div>
         </div>
+
+        {order.guest && order.status !== "PENDING_PAYMENT" && order.status !== "CANCELLED" && (
+          <div className="flex flex-col gap-3 border-t border-sand/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
+            <p className="max-w-sm text-[14px] text-mist">Create an account to see this order and every future one in one place. No password, just your email.</p>
+            <ButtonLink href={`/account/sign-in?email=${encodeURIComponent(order.email)}`} variant="ghost-light" className="self-start">
+              Create an account <ArrowRight />
+            </ButtonLink>
+          </div>
+        )}
 
         <div className="flex flex-col gap-4 border-t border-sand/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-sm text-[13px] text-mist">
@@ -363,7 +374,7 @@ function StillLife({ lines, dim }: { lines: OrderViewModel["lines"]; dim: boolea
         transition={{ duration: 1.8, ease: EASE }}
         className="absolute inset-0"
       >
-        <Image src={lead.image!} alt="" fill sizes="(min-width: 1024px) 40vw, 0px" className="object-contain p-[12%]" priority />
+        <Image src={lead.image!} alt="" fill sizes="(min-width: 1024px) 40vw, 0px" className="object-contain p-[12%]" loading="eager" />
       </motion.div>
       {rest.map((l, i) => (
         <motion.div

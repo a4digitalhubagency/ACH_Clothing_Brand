@@ -2,6 +2,7 @@ import "server-only";
 
 import { cookies } from "next/headers";
 
+import { getCustomer } from "@/features/account/auth";
 import { db } from "@/lib/db";
 
 import { orderCookie, tokenMatches } from "./tokens";
@@ -13,8 +14,8 @@ const orderView = {
 } as const;
 
 /**
- * The order behind a code, for the browser that placed it.
- * Anyone else gets `locked`: the code exists, but no names, address or items.
+ * The order behind a code, for the browser that placed it or the account it
+ * belongs to. Anyone else gets `locked`: the code exists, but no names, address or items.
  */
 export async function getOrderForViewer(code: string) {
   const order = await db.order.findUnique({ where: { code }, include: orderView });
@@ -22,7 +23,10 @@ export async function getOrderForViewer(code: string) {
 
   const jar = await cookies();
   const secret = jar.get(orderCookie(code).name)?.value;
-  const allowed = tokenMatches(secret, order.accessTokenHash) || (order.linkTokenHash != null && tokenMatches(secret, order.linkTokenHash));
+  const allowed =
+    tokenMatches(secret, order.accessTokenHash) ||
+    (order.linkTokenHash != null && tokenMatches(secret, order.linkTokenHash)) ||
+    (order.userId != null && (await getCustomer())?.id === order.userId);
   if (!allowed) return { state: "locked" as const };
 
   return { state: "open" as const, order };

@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 
@@ -60,7 +61,35 @@ function validate(name: string, value: string): string | undefined {
   if (name === "phone" && v.replace(/\D/g, "").length < 6) return "Enter a phone number the courier can call.";
 }
 
-export function CheckoutForm({ destinations }: { destinations: Destination[] }) {
+export type SavedAddress = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  line1: string;
+  line2: string | null;
+  city: string;
+  region: string;
+  postalCode: string | null;
+  countryCode: string;
+  phone: string;
+  isDefault: boolean;
+};
+export type CheckoutAccount = { email: string; addresses: SavedAddress[] };
+
+const fromAddress = (a: SavedAddress, email: string): Partial<Details> => ({
+  email,
+  firstName: a.firstName,
+  lastName: a.lastName,
+  address1: a.line1,
+  address2: a.line2 ?? "",
+  city: a.city,
+  region: a.region,
+  postal: a.postalCode ?? "",
+  phone: a.phone,
+  country: a.countryCode,
+});
+
+export function CheckoutForm({ destinations, account }: { destinations: Destination[]; account: CheckoutAccount | null }) {
   const isClient = useIsClient();
   const cart = useCart();
   const savedRaw = useStored(SAVED);
@@ -70,24 +99,30 @@ export function CheckoutForm({ destinations }: { destinations: Destination[] }) 
 
   // The bag lives in the browser, so the first paint can't know what's in it.
   // Hold a quiet skeleton rather than flash "your bag is empty".
-  if (!isClient) return <Skeleton />;
+  if (!isClient) return <CheckoutSkeleton />;
 
-  const saved = savedRaw ? (JSON.parse(savedRaw) as Partial<Details>) : null;
+  // Signed in: the account's addresses we deliver to. Otherwise, this device's saved details.
+  const addresses = account?.addresses.filter((a) => destinations.some((d) => d.code === a.countryCode)) ?? [];
+  const saved = account ? (addresses[0] ? fromAddress(addresses[0], account.email) : { email: account.email }) : savedRaw ? (JSON.parse(savedRaw) as Partial<Details>) : null;
   return (
     <>
       {handoff.overlay}
-      {cart.lines.length === 0 ? <EmptyBag /> : <Checkout destinations={destinations} saved={saved} onPay={handoff.go} />}
+      {cart.lines.length === 0 ? <EmptyBag /> : <Checkout destinations={destinations} saved={saved} account={account} addresses={addresses} onPay={handoff.go} />}
     </>
   );
 }
 
 function Checkout({
   destinations,
-  saved,
+  saved: initial,
+  account,
+  addresses,
   onPay,
 }: {
   destinations: Destination[];
   saved: Partial<Details> | null;
+  account: CheckoutAccount | null;
+  addresses: SavedAddress[];
   onPay: ReturnType<typeof usePaymentHandoff>["go"];
 }) {
   const cart = useCart();
@@ -95,6 +130,10 @@ function Checkout({
   const router = useRouter();
   const reduce = useReducedMotion();
   const [pending, startTransition] = useTransition();
+  const [addressId, setAddressId] = useState(addresses[0]?.id ?? "new");
+  const picked = addresses.find((a) => a.id === addressId);
+  const saved = picked && account ? fromAddress(picked, account.email) : addressId === "new" && account ? { email: account.email } : initial;
+  const [saveAddress, setSaveAddress] = useState(true);
 
   const [country, setCountry] = useState(() => {
     const fallback = currency === "NGN" ? "NG" : "US";
@@ -192,6 +231,7 @@ function Checkout({
         currency,
         promo: cart.promo?.code,
         marketing,
+        saveAddress: !!account && addressId === "new" && saveAddress,
         lines: cart.lines.map((l) => ({ sku: l.sku, qty: l.qty })),
       });
 
@@ -347,12 +387,41 @@ function Checkout({
             inputMode="email"
             defaultValue={saved?.email}
             error={errors.email}
-            hint="Your order code and delivery updates go here. No account needed."
+            hint={account ? "Signed in. Your order code and delivery updates go here." : "Your order code and delivery updates go here. No account needed."}
           />
+          {!account && (
+            <p className="text-[13px] text-stone">
+              Have an account?{" "}
+              <Link href="/account/sign-in?next=/checkout" className="text-ink underline underline-offset-4">
+                Sign in
+              </Link>{" "}
+              to use a saved address.
+            </p>
+          )}
           <Check label="Email me when the next drop lands" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} />
         </Section>
 
         <Section n="02" title="Delivery" delay={0.06}>
+          {addresses.length > 0 && (
+            <Select
+              id="savedAddress"
+              label="Deliver to"
+              value={addressId}
+              onChange={(e) => {
+                setAddressId(e.target.value);
+                const a = addresses.find((x) => x.id === e.target.value);
+                if (a && a.countryCode !== country) chooseCountry(a.countryCode);
+              }}
+            >
+              {addresses.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.firstName} {a.lastName}, {a.line1}, {a.city}
+                </option>
+              ))}
+              <option value="new">A new address</option>
+            </Select>
+          )}
+          <div key={addressId} className="contents">
           <Select
             id="country"
             label="Country"
@@ -378,6 +447,10 @@ function Checkout({
             <Field id="postal" label={postalLabel(country)} autoComplete="postal-code" defaultValue={saved?.postal} className="col-span-2 sm:col-span-1" />
           </div>
           <Field id="phone" label="Phone" type="tel" autoComplete="tel" inputMode="tel" defaultValue={saved?.phone} error={errors.phone} hint="Only for the courier, on delivery day." />
+          </div>
+          {account && addressId === "new" && (
+            <Check label="Save this address to my account" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} />
+          )}
         </Section>
 
         <Section n="03" title="Shipping" delay={0.12}>
@@ -428,7 +501,7 @@ function Checkout({
               </p>
             </div>
           </div>
-          <Check label="Save my details on this device for next time" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+          {!account && <Check label="Save my details on this device for next time" checked={remember} onChange={(e) => setRemember(e.target.checked)} />}
         </Section>
 
         <div className="flex flex-col gap-3">
@@ -541,7 +614,7 @@ function EmptyBag() {
   );
 }
 
-function Skeleton() {
+export function CheckoutSkeleton() {
   return (
     <div aria-hidden="true" className="grid animate-pulse gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-20">
       <div className="flex flex-col gap-6">

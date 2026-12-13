@@ -15,13 +15,14 @@ const COLUMNS = [
   {
     title: "Help",
     links: [
+      { href: "/account", label: "Your account" },
       { href: "/faq", label: "FAQ" },
       { href: "/shipping", label: "Shipping & returns" },
       { href: "/contact", label: "Contact us" },
     ],
   },
   {
-    title: "ACH",
+    title: "Upscale",
     links: [
       { href: "/about", label: "About" },
       { href: "/privacy", label: "Privacy policy" },
@@ -58,15 +59,15 @@ export function SiteFooter() {
       </div>
 
       <div className="container-page flex flex-wrap items-center justify-between gap-4 border-t border-sand/10 py-6 text-[12px] text-mist">
-        <span>© ACH. Anything Can Happen. Est. 22.</span>
+        <span>© Upscale</span>
         <span>Ships to Nigeria, the US, Canada and Europe · Secure checkout</span>
       </div>
 
       <p
         aria-hidden="true"
-        className="display pointer-events-none -mb-[0.2em] select-none text-center text-[34vw] leading-[0.8] tracking-[0.06em] text-sand/[0.045]"
+        className="display pointer-events-none -mb-[0.2em] select-none text-center text-[19vw] leading-[0.8] tracking-[0.04em] text-sand/[0.045]"
       >
-        ACH
+        UPSCALE
       </p>
     </footer>
   );

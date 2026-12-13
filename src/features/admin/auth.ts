@@ -1,5 +1,6 @@
 import "server-only";
 
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -27,6 +28,7 @@ export async function getAdmin(): Promise<Admin | null> {
   const token = (await cookies()).get(ADMIN_COOKIE)?.value;
   if (!token) return null;
   const session = await db.adminSession.findUnique({ where: { tokenHash: hashToken(token) } });
+  await io(); // the expiry check reads the clock
   if (!session || session.expiresAt < new Date()) return null;
   // Changing ADMIN_EMAIL signs out sessions started by the old address.
   if (session.email !== ownerEmail()) return null;

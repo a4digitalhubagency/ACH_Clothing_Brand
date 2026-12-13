@@ -24,7 +24,7 @@ export default function OrderPage({ params, searchParams }: PageProps<"/order/[c
 async function Order({ params, searchParams }: PageProps<"/order/[code]">) {
   const code = decodeURIComponent((await params).code).toUpperCase();
   const sp = await searchParams;
-  if (!/^ACH-22-[A-Z0-9]{5}$/.test(code)) notFound();
+  if (!/^UP-[A-Z0-9]{5}$/.test(code)) notFound();
 
   const view = await getOrderForViewer(code);
   if (view.state === "missing") notFound();
@@ -63,6 +63,7 @@ function toViewModel(o: ViewerOrder): OrderViewModel {
     shipping: money(o.shippingTotal),
     total: money(o.total),
     currency: o.currency,
+    guest: o.userId === null,
   };
 }
 

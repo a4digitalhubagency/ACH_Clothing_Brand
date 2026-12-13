@@ -32,11 +32,11 @@ function layout({ preheader, title, body, cta }: { preheader: string; title: str
 <span style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preheader)}</span>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${SAND}"><tr><td align="center" style="padding:40px 20px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
-<tr><td style="padding-bottom:40px;font:400 26px ${SERIF};letter-spacing:0.22em">ACH</td></tr>
+<tr><td style="padding-bottom:40px;font:400 26px ${SERIF};letter-spacing:0.18em">UPSCALE</td></tr>
 <tr><td style="font:400 40px/1.05 ${SERIF};padding-bottom:20px">${esc(title)}</td></tr>
 <tr><td style="font:400 15px/1.6 ${SANS};color:${INK}">${body}</td></tr>
 ${button}
-<tr><td style="border-top:1px solid rgba(12,19,17,.12);padding-top:20px;font:400 12px/1.6 ${SANS};color:${STONE}">ACH &middot; Anything Can Happen &middot; Est. 22<br>Reply to this email and a person answers.</td></tr>
+<tr><td style="border-top:1px solid rgba(12,19,17,.12);padding-top:20px;font:400 12px/1.6 ${SANS};color:${STONE}">Upscale<br>Reply to this email and a person answers.</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -110,16 +110,16 @@ export function orderPaid(o: OrderForEmail, link: string): Email {
   };
 }
 
-export function adminNewOrder(o: OrderForEmail & { email: string }): Email {
+export function adminNewOrder(o: OrderForEmail & { email: string; phone: string }): Email {
   const total = `${o.currency} ${formatMoney(o.total, o.currency)}`;
   return {
     subject: `New order ${o.code} · ${total}`,
     html: layout({
       preheader: `${o.lines.reduce((n, l) => n + l.quantity, 0)} pieces for ${o.firstName}`,
       title: `New order ${o.code}`,
-      body: p(`Paid by ${esc(o.firstName)} (${esc(o.email)}). Pack and ship from the admin.`) + receipt(o),
+      body: p(`Paid by ${esc(o.firstName)} &middot; ${esc(o.email)} &middot; ${esc(o.phone)}. Pack and ship from the admin.`) + receipt(o),
     }),
-    text: `New order ${o.code}, ${total}\nCustomer: ${o.firstName} <${o.email}>\n\n${receiptText(o)}`,
+    text: `New order ${o.code}, ${total}\nCustomer: ${o.firstName} <${o.email}> ${o.phone}\n\n${receiptText(o)}`,
   };
 }
 
@@ -147,23 +147,6 @@ export function adminPaymentProblem(code: string, problem: string): Email {
 // ---------------------------------------------------------------------------
 // Catalogue and contact
 // ---------------------------------------------------------------------------
-
-export function backInStock(item: { name: string; size: string; colour: string; slug: string; imageUrl: string | null }): Email {
-  const url = absolute(`/products/${item.slug}`);
-  return {
-    subject: `${item.name} in ${item.size} is back`,
-    html: layout({
-      preheader: "You asked us to tell you. This is that email.",
-      title: `${item.name} in ${item.size} is back.`,
-      body:
-        (item.imageUrl ? `<img src="${esc(absolute(item.imageUrl))}" width="240" alt="${esc(item.name)}" style="display:block;background:${SAND_2};margin:0 0 24px">` : "") +
-        p(`You asked us to tell you when it came back. Here it is, in ${esc(item.colour)}, size ${esc(item.size)}.`) +
-        muted("This was a one-off. We won’t email you about it again."),
-      cta: { href: url, label: "Shop it now" },
-    }),
-    text: `${item.name} in ${item.size} is back.\n\nYou asked us to tell you when it came back. Here it is.\n\n${url}`,
-  };
-}
 
 export function welcome(): Email {
   const url = absolute("/shop");
@@ -237,15 +220,30 @@ export function orderShipped(o: { code: string; firstName: string; lines: OrderF
 
 export function adminSignIn(link: string): Email {
   return {
-    subject: "Your ACH sign-in link",
+    subject: "Your Upscale sign-in link",
     html: layout({
-      preheader: "Signs you in to the ACH admin. Works once, for 15 minutes.",
-      title: "Sign in to ACH.",
+      preheader: "Signs you in to the Upscale admin. Works once, for 15 minutes.",
+      title: "Sign in to Upscale.",
       body:
-        p("This link signs you in to the ACH admin on the device you open it on. It works once and expires in 15 minutes.") +
+        p("This link signs you in to the Upscale admin on the device you open it on. It works once and expires in 15 minutes.") +
         muted("Didn’t ask for it? Ignore this email; nobody can sign in without the link."),
       cta: { href: link, label: "Sign in" },
     }),
-    text: `Sign in to the ACH admin (works once, for 15 minutes):\n${link}\n\nDidn't ask for it? Ignore this email.`,
+    text: `Sign in to the Upscale admin (works once, for 15 minutes):\n${link}\n\nDidn't ask for it? Ignore this email.`,
+  };
+}
+
+export function customerSignIn(link: string): Email {
+  return {
+    subject: "Your Upscale sign-in link",
+    html: layout({
+      preheader: "Signs you in to your account. Works once, for 30 minutes.",
+      title: "Your sign-in link.",
+      body:
+        p("Tap below to sign in. If you don’t have an account yet, this creates one, and any orders you placed with this email appear in it.") +
+        muted("It works once and expires in 30 minutes. Didn’t ask for it? Ignore this email; nothing changes."),
+      cta: { href: link, label: "Sign in" },
+    }),
+    text: `Sign in to your Upscale account (works once, for 30 minutes):\n${link}\n\nDidn't ask for it? Ignore this email.`,
   };
 }

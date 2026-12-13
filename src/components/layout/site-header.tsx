@@ -1,15 +1,13 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { BagIcon, CloseIcon, MenuIcon, SearchIcon } from "@/components/ui/icons";
+import { BagIcon, CloseIcon, MenuIcon, UserIcon } from "@/components/ui/icons";
 import { useDialog } from "@/components/ui/use-dialog";
 import { useCart } from "@/features/cart/cart-context";
-import { SearchOverlay } from "@/features/search/search-overlay";
 import { cn } from "@/lib/cn";
 
 import { CurrencySwitch } from "./currency-switch";
@@ -29,23 +27,6 @@ export function SiteHeader() {
   // The menu belongs to the page it was opened on, so navigating closes it.
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const menuOpen = menuFor === pathname;
-  const [searchFor, setSearchFor] = useState<string | null>(null);
-  const searchOpen = searchFor === pathname;
-
-  // "/" or Cmd/Ctrl+K opens search from anywhere, unless you're typing.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement;
-      const typing = t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
-      if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) {
-        e.preventDefault();
-        setSearchFor(pathname);
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [pathname]);
-
   // Over the home hero the bar is transparent with light type; once you scroll
   // past the hero (or on any other page) it turns solid sand.
   const overHero = pathname === "/" && !scrolled;
@@ -85,15 +66,9 @@ export function SiteHeader() {
             <div className="mr-2 hidden md:block">
               <CurrencySwitch tone={overHero ? "light" : "dark"} />
             </div>
-            <button
-              onClick={() => setSearchFor(pathname)}
-              aria-label="Search the shop"
-              aria-haspopup="dialog"
-              aria-keyshortcuts="/ Control+K Meta+K"
-              className="inline-flex size-11 items-center justify-center"
-            >
-              <SearchIcon />
-            </button>
+            <Link href="/account" aria-label="Your account" className="inline-flex size-11 items-center justify-center">
+              <UserIcon />
+            </Link>
             <button
               onClick={open}
               aria-label={`Open bag, ${count} ${count === 1 ? "item" : "items"}`}
@@ -130,7 +105,6 @@ export function SiteHeader() {
         </div>
       </header>
 
-      <SearchOverlay open={searchOpen} onClose={() => setSearchFor(null)} />
       <MobileMenu open={menuOpen} onClose={() => setMenuFor(null)} pathname={pathname} />
     </>
   );
@@ -179,7 +153,6 @@ function MobileMenu({ open, onClose, pathname }: { open: boolean; onClose: () =>
           </nav>
           <div className="container-page mt-auto flex items-center justify-between pb-10">
             <CurrencySwitch tone="light" />
-            <span className="eyebrow text-mist">Est. 22</span>
           </div>
         </motion.div>
       )}
@@ -187,14 +160,11 @@ function MobileMenu({ open, onClose, pathname }: { open: boolean; onClose: () =>
   );
 }
 
-/** Coin mark plus wordmark. The coin turns once on hover, like flipping it in your hand. */
+/** Text wordmark until the client's logo file arrives. */
 function Logo() {
   return (
-    <Link href="/" aria-label="ACH home" className="group flex items-center gap-3 justify-self-start">
-      <span className="relative size-9 shrink-0 transition-transform duration-700 ease-out-expo [transform-style:preserve-3d] group-hover:[transform:rotateY(360deg)] motion-reduce:transition-none">
-        <Image src="/brand/coin.png" alt="" width={72} height={72} priority className="size-9 rounded-full" />
-      </span>
-      <span className="display text-[26px] leading-none tracking-[0.22em]">ACH</span>
+    <Link href="/" aria-label="Upscale home" className="flex items-center justify-self-start">
+      <span className="display text-[24px] leading-none tracking-[0.18em]">UPSCALE</span>
     </Link>
   );
 }

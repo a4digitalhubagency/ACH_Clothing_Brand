@@ -5,8 +5,8 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 
 import { Prisma } from "@/generated/prisma/client";
+import { getCustomer } from "@/features/account/auth";
 import { CATALOG_TAG } from "@/features/catalog/repo";
-import { flushSoon } from "@/features/email/outbox";
 import { HOLD_MINUTES, releaseExpiredHolds } from "@/features/orders/holds";
 import { startPayment } from "@/features/payments/start";
 import { newAccessToken, newOrderCode, orderCookie } from "@/features/orders/tokens";
@@ -36,6 +36,7 @@ const Input = z.object({
   currency: z.enum(CURRENCIES),
   promo: optional(40),
   marketing: z.boolean().default(false),
+  saveAddress: z.boolean().default(false),
   lines: z
     .array(z.object({ sku: z.string().min(1).max(64), qty: z.number().int().min(1).max(10) }))
     .min(1, "Your bag is empty.")
@@ -76,12 +77,13 @@ export async function placeOrder(raw: CheckoutInput): Promise<PlaceOrderResult> 
   await releaseExpiredHolds().catch((e) => console.error("[checkout] hold sweep failed", e));
 
   // Merge repeated SKUs: one row per variant keeps the stock maths honest.
+  const customer = await getCustomer();
   const wanted = new Map<string, number>();
   for (const l of input.lines) wanted.set(l.sku, Math.min((wanted.get(l.sku) ?? 0) + l.qty, 10));
 
   for (let attempt = 0; ; attempt++) {
     try {
-      const { id, code, token } = await createOrder(input, wanted);
+      const { id, code, token } = await createOrder(input, wanted, customer?.id);
 
       const jar = await cookies();
       jar.set(orderCookie(code).name, token, {
@@ -92,6 +94,8 @@ export async function placeOrder(raw: CheckoutInput): Promise<PlaceOrderResult> 
         maxAge: 60 * 60 * 24 * 180,
       });
 
+      if (customer && input.saveAddress) await saveToAddressBook(customer.id, input).catch((e) => console.error("[checkout] address save failed", e));
+
       if (input.marketing) {
         await db.newsletterSubscriber
           .upsert({ where: { email: input.email.toLowerCase() }, create: { email: input.email.toLowerCase() }, update: { unsubscribedAt: null } })
@@ -101,7 +105,6 @@ export async function placeOrder(raw: CheckoutInput): Promise<PlaceOrderResult> 
       // Stock moved. Stale-while-revalidate is fine for everyone else's pages;
       // checkout itself never trusts the cached number.
       revalidateTag(CATALOG_TAG, "max");
-      flushSoon(); // the sweep may have queued back-in-stock emails
 
       // Straight on to payment. If the session can't open, the order page
       // offers the button again; the pieces stay held either way.
@@ -117,7 +120,7 @@ export async function placeOrder(raw: CheckoutInput): Promise<PlaceOrderResult> 
   }
 }
 
-async function createOrder(input: z.output<typeof Input>, wanted: Map<string, number>) {
+async function createOrder(input: z.output<typeof Input>, wanted: Map<string, number>, userId?: string) {
   const { token, hash } = newAccessToken();
   const code = newOrderCode();
   const currency = input.currency;
@@ -208,6 +211,7 @@ async function createOrder(input: z.output<typeof Input>, wanted: Map<string, nu
           accessTokenHash: hash,
           email: input.email.toLowerCase(),
           phone: input.phone,
+          userId,
           currency,
           subtotal,
           discount,
@@ -233,4 +237,23 @@ async function createOrder(input: z.output<typeof Input>, wanted: Map<string, nu
   );
 
   return { id: order.id, code, token };
+}
+
+/** Adds the delivery address to the customer's book, unless it's already there. */
+async function saveToAddressBook(userId: string, input: z.output<typeof Input>) {
+  const fields = {
+    firstName: input.firstName,
+    lastName: input.lastName,
+    line1: input.address1,
+    line2: input.address2 ?? null,
+    city: input.city,
+    region: input.region,
+    postalCode: input.postal ?? null,
+    countryCode: input.country,
+    phone: input.phone,
+  };
+  const existing = await db.address.findFirst({ where: { userId, line1: fields.line1, city: fields.city, countryCode: fields.countryCode, postalCode: fields.postalCode } });
+  if (existing) return;
+  const count = await db.address.count({ where: { userId } });
+  await db.address.create({ data: { ...fields, userId, isDefault: count === 0 } });
 }
