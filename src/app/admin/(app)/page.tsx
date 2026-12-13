@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import { requireAdmin } from "@/features/admin/auth";
 import { getToday } from "@/features/admin/orders";
-import { ago, OrderRow, RowSkeleton, Thumbs } from "@/features/admin/ui/bits";
+import { OrderRow, RowSkeleton } from "@/features/admin/ui/bits";
 import { Reveal } from "@/features/admin/ui/reveal-list";
 import { formatMoney } from "@/lib/money";
 
@@ -23,11 +23,11 @@ const DATE = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric",
 
 async function Today() {
   await requireAdmin();
-  const { toShip, attention, sales, messages, messageCount, restock } = await getToday();
+  const { toShip, attention, sales } = await getToday();
   const now = new Date();
   const hour = Number(HOUR.format(now));
   const greeting = hour < 12 ? "Good morning." : hour < 17 ? "Good afternoon." : "Good evening.";
-  const waiting = toShip.length + attention.length + messageCount + (restock.length ? 1 : 0);
+  const waiting = toShip.length + attention.length;
 
   return (
     <div className="flex flex-col gap-12">
@@ -50,6 +50,9 @@ async function Today() {
             </div>
           );
         })}
+        <Link href="/admin/sales" className="col-span-2 flex min-h-11 items-center justify-between border-t border-ink/10 text-[13px] font-medium">
+          Sales report <span aria-hidden>→</span>
+        </Link>
       </section>
 
       {attention.length > 0 && (
@@ -92,48 +95,6 @@ async function Today() {
         </section>
       ) : null}
 
-      {messageCount > 0 && (
-        <section>
-          <SectionHead title="Messages" count={messageCount} hint={messageCount > messages.length ? "Newest 3" : undefined} />
-          <Reveal className="divide-y divide-ink/10">
-            {messages.map((m) => (
-              <Link key={m.id} href={`/admin/inbox/${m.id}`} className="flex gap-3 py-4 active:bg-sand-2/60">
-                <span className="mt-2 size-2 shrink-0 rounded-full bg-verdigris-deep" aria-hidden />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="truncate text-[15px] font-medium">{m.name}</p>
-                    <p className="shrink-0 text-[12px] text-stone">{ago(m.createdAt, now.getTime())}</p>
-                  </div>
-                  <p className="mt-0.5 line-clamp-2 text-[13px] leading-relaxed text-stone">{m.subject ? `${m.subject} · ` : ""}{m.message}</p>
-                </div>
-              </Link>
-            ))}
-          </Reveal>
-          {messageCount > messages.length && (
-            <Link href="/admin/inbox" className="mt-2 inline-flex min-h-11 items-center text-[13px] font-medium underline underline-offset-4">
-              All {messageCount} messages
-            </Link>
-          )}
-        </section>
-      )}
-
-      {restock.length > 0 && (
-        <section>
-          <SectionHead title="Waiting on a restock" count={restock.reduce((a, r) => a + r.waiting, 0)} hint="People, by size" />
-          <Reveal className="divide-y divide-ink/10">
-            {restock.map((r) => (
-              <Link key={r.id} href="/admin/stock" className="flex items-center gap-4 py-3.5 active:bg-sand-2/60">
-                <Thumbs lines={[{ imageUrl: r.image, name: r.name }]} size={36} />
-                <p className="min-w-0 flex-1 truncate text-[15px]">
-                  {r.name} <span className="ml-1 font-mono text-[13px] text-stone">{r.size}</span>
-                </p>
-                <p className="shrink-0 text-[13px] text-verdigris-deep">{r.waiting} waiting</p>
-              </Link>
-            ))}
-          </Reveal>
-        </section>
-      )}
-
       {waiting === 0 && <AllDone />}
     </div>
   );
@@ -157,7 +118,7 @@ function AllDone() {
     <section className="flex flex-col items-start border-t border-ink/10 pt-10">
       <p className="display text-[34px] leading-none">All done.</p>
       <p className="mt-3 max-w-sm text-[14px] leading-relaxed text-stone">
-        Every paid order has shipped and every message has a reply. New ones appear here, and in your email, as they come in.
+        Every paid order has shipped. New ones appear here, and in your email, as they come in.
       </p>
       <Link href="/admin/orders" className="mt-6 inline-flex min-h-11 items-center text-[14px] font-medium underline underline-offset-4">
         See all orders

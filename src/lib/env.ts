@@ -36,6 +36,11 @@ const schema = z.object({
   BACHS_WEBHOOK_SECRET: unset(z.string().min(1)),
   BACHS_API_BASE_URL: z.url().default("https://sandbox-api.bachs.io"),
 
+  // Vercel Blob, for product photos uploaded in the admin. Vercel adds it when a
+  // Blob store is connected to the project. Unset in development: photos are
+  // saved under public/uploads instead.
+  BLOB_READ_WRITE_TOKEN: unset(z.string().min(1)),
+
   // Vercel Cron sends "Authorization: Bearer $CRON_SECRET". Without it the
   // cron routes refuse every request in production.
   CRON_SECRET: unset(z.string().min(16)),

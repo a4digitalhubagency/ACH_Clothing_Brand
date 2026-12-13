@@ -86,6 +86,10 @@ export async function processPaymentEvent(provider: string, event: PaymentEvent,
         include: { lines: true },
       });
       await tx.orderEvent.create({ data: { orderId: order.id, type: "paid", note: `${provider} ${event.ref}` } });
+      // Real sales drive "Most popular" and best sellers.
+      for (const l of paid.lines) {
+        if (l.variantId) await tx.product.updateMany({ where: { variants: { some: { id: l.variantId } } }, data: { popularity: { increment: l.quantity } } });
+      }
 
       const data = orderForEmail(paid);
       const link = absolute(`/order/${paid.code}/open?k=${token}`);

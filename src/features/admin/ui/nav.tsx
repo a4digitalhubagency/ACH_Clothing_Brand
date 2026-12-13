@@ -11,12 +11,12 @@ import { SPRING } from "@/lib/motion";
 const TABS = [
   { href: "/admin", label: "Today", match: (p: string) => p === "/admin" },
   { href: "/admin/orders", label: "Orders", match: (p: string) => p.startsWith("/admin/orders") },
-  { href: "/admin/stock", label: "Stock", match: (p: string) => p.startsWith("/admin/stock") },
-  { href: "/admin/inbox", label: "Inbox", match: (p: string) => p.startsWith("/admin/inbox") },
+  { href: "/admin/products", label: "Products", match: (p: string) => p.startsWith("/admin/products") },
+  { href: "/admin/customers", label: "Customers", match: (p: string) => p.startsWith("/admin/customers") },
 ];
 
 /** An opened order or message is a focused task: its own action bar replaces the tabs. */
-const isDetail = (p: string) => /^\/admin\/(orders|inbox)\/[^/]+$/.test(p);
+const isDetail = (p: string) => /^\/admin\/(orders|products|customers)\/[^/]+$/.test(p);
 
 /** A hairline that runs under a tab while its page is on the way. */
 function Pending() {

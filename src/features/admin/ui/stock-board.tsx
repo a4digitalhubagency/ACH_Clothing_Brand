@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { ArrowRight, Button } from "@/components/ui/button";
@@ -38,7 +39,7 @@ export function StockBoard({ products }: { products: StockProduct[] }) {
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="truncate text-[15px] font-medium">{p.name}</p>
-                  {p.draft && <span className="eyebrow shrink-0 text-[10px] text-stone">Draft</span>}
+                  {p.status !== "ACTIVE" && <span className="eyebrow shrink-0 text-[10px] text-stone">{p.status === "DRAFT" ? "Draft" : "Hidden"}</span>}
                 </div>
                 <p className="text-[13px] text-stone">{p.colour}</p>
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -55,10 +56,10 @@ export function StockBoard({ products }: { products: StockProduct[] }) {
       <StockEditor
         product={product}
         onClose={() => setOpen(null)}
-        onSaved={(emailed) => {
+        onSaved={() => {
           setOpen(null);
           navigator.vibrate?.(12);
-          setToast(emailed ? `Saved. ${emailed} ${emailed === 1 ? "person was" : "people were"} told it’s back.` : "Saved. The store shows it now.");
+          setToast("Saved. The store shows it now.");
           clearTimeout(timer.current);
           timer.current = setTimeout(() => setToast(null), 3200);
         }}
@@ -83,7 +84,7 @@ export function StockBoard({ products }: { products: StockProduct[] }) {
   );
 }
 
-/** One size at a glance: the count, whether it's low or gone, and who's waiting. */
+/** One size at a glance: the count, and whether it's low or gone. */
 function SizeCell({ s }: { s: StockSize }) {
   const out = s.stock === 0;
   const low = !out && s.stock <= LOW;
@@ -93,21 +94,16 @@ function SizeCell({ s }: { s: StockSize }) {
         "relative flex h-11 min-w-11 flex-col items-center justify-center border px-1.5",
         out ? "border-ink/10 bg-[repeating-linear-gradient(135deg,transparent_0_5px,rgb(12_19_17/0.05)_5px_6px)] text-stone" : "border-ink/15",
       )}
-      aria-label={`${s.size}: ${s.stock} in stock${s.waiting ? `, ${s.waiting} waiting` : ""}`}
+      aria-label={`${s.size}: ${s.stock} in stock`}
     >
       <span className="text-[10px] leading-none text-stone">{s.size}</span>
       <span className={cn("mt-1 font-mono text-[14px] font-medium leading-none", low && "text-attention-deep")}>{s.stock}</span>
       {low && <span className="absolute inset-x-1.5 bottom-0 h-0.5 bg-attention" aria-hidden />}
-      {s.waiting > 0 && (
-        <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-verdigris-deep px-1 font-mono text-[10px] text-sand">
-          {s.waiting}
-        </span>
-      )}
     </span>
   );
 }
 
-function StockEditor({ product, onClose, onSaved }: { product: StockProduct | null; onClose: () => void; onSaved: (emailed: number) => void }) {
+function StockEditor({ product, onClose, onSaved }: { product: StockProduct | null; onClose: () => void; onSaved: () => void }) {
   const open = product !== null;
   const ref = useDialog<HTMLDivElement>(open, onClose);
   const reduce = useReducedMotion();
@@ -127,8 +123,6 @@ function StockEditor({ product, onClose, onSaved }: { product: StockProduct | nu
   const delta = (s: StockSize) => (next[s.id] ?? s.stock) - s.stock;
   const total = sizes.reduce((a, s) => a + delta(s), 0);
   const changed = sizes.some((s) => delta(s) !== 0);
-  const comingBack = sizes.filter((s) => s.stock === 0 && (next[s.id] ?? 0) > 0 && s.waiting > 0);
-  const tellCount = comingBack.reduce((a, s) => a + s.waiting, 0);
   const set = (id: string, v: number) => setNext((n) => ({ ...n, [id]: Math.max(0, Math.min(9999, Math.round(v) || 0)) }));
 
   return (
@@ -157,6 +151,9 @@ function StockEditor({ product, onClose, onSaved }: { product: StockProduct | nu
                   {product.name}
                 </h2>
                 <p className="mt-1 text-[13px] text-stone">{product.colour}</p>
+                <Link href={`/admin/products/${product.id}`} className="mt-2 inline-flex min-h-8 items-center text-[13px] font-medium underline underline-offset-4">
+                  Edit details
+                </Link>
               </div>
               <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 -mt-1 grid size-11 shrink-0 place-items-center text-stone hover:text-ink">
                 <CloseIcon className="size-5" />
@@ -186,7 +183,6 @@ function StockEditor({ product, onClose, onSaved }: { product: StockProduct | nu
                       </AnimatePresence>
                     </div>
                     <div className="min-w-0 flex-1 text-[12px] leading-snug text-stone">
-                      {s.waiting > 0 && <p className="text-verdigris-deep">{s.waiting} waiting</p>}
                       {s.held > 0 && <p>{s.held} in a checkout</p>}
                     </div>
                     <div className="flex items-center border border-ink/15">
@@ -211,19 +207,6 @@ function StockEditor({ product, onClose, onSaved }: { product: StockProduct | nu
             </ul>
 
             <div className="flex flex-col gap-3 border-t border-ink/10 p-6 pt-4">
-              <AnimatePresence initial={false}>
-                {tellCount > 0 && (
-                  <motion.p
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: DURATION.base, ease: EASE }}
-                    className="overflow-hidden text-[13px] text-verdigris-deep"
-                  >
-                    Saving emails {tellCount} {tellCount === 1 ? "person" : "people"} waiting for {comingBack.map((s) => s.size).join(", ")}.
-                  </motion.p>
-                )}
-              </AnimatePresence>
               {error && (
                 <p role="alert" className="text-[13px] text-danger">
                   {error}
@@ -237,7 +220,7 @@ function StockEditor({ product, onClose, onSaved }: { product: StockProduct | nu
                 onClick={() =>
                   start(async () => {
                     const r = await saveStock(sizes.map((s) => ({ variantId: s.id, delta: delta(s) })));
-                    if (r.ok) onSaved(r.emailed);
+                    if (r.ok) onSaved();
                     else setError(r.error);
                   })
                 }
