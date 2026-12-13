@@ -14,9 +14,9 @@ export function Manifesto() {
   const words = TEXT.split(" ");
 
   return (
-    <section className="bg-sand">
+    <section className="bg-signature text-white">
       <div className="container-page flex flex-col items-center py-28 text-center lg:py-40">
-        <p className="eyebrow text-[10px] text-stone">Upscale</p>
+        <p className="eyebrow text-[10px] text-white/80">Upscale</p>
         <p ref={ref} className="display mt-10 max-w-[920px] text-[clamp(28px,3.4vw,52px)] leading-[1.12]">
           {reduce
             ? TEXT

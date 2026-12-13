@@ -37,7 +37,7 @@ export function ProductCard({ product, priority = false, className }: { product:
           />
         )}
         <div className="pointer-events-none absolute left-2.5 top-2.5 z-20 flex gap-2 sm:left-4 sm:top-4">
-          {product.isNew && <span className="eyebrow bg-ink px-2 py-1.5 text-[10px] text-sand">New</span>}
+          {product.isNew && <span className="eyebrow bg-signature px-2 py-1.5 text-[10px] text-white">New</span>}
           {soldOut && <span className="eyebrow bg-sand px-2 py-1.5 text-[10px] text-ink">Sold out</span>}
         </div>
 

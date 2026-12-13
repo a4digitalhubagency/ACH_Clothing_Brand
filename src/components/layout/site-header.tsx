@@ -85,7 +85,7 @@ export function SiteHeader() {
                     transition={{ type: "spring", stiffness: 500, damping: 22 }}
                     className={cn(
                       "absolute right-1 top-1.5 grid size-[18px] place-items-center rounded-full font-mono text-[10px]",
-                      overHero ? "bg-sand text-ink" : "bg-ink text-sand",
+                      "bg-signature text-white",
                     )}
                   >
                     {count}

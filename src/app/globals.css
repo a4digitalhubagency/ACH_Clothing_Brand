@@ -1,33 +1,37 @@
 @import "tailwindcss";
 
 /*
- * Upscale: "Desert Patina".
- * Patina black for brand moments, warm sand for shopping, oxidised silver for
- * quiet detail, verdigris as the one accent.
- * The garments stay the brightest thing on every page.
+ * Upscale: black, ivory and one signature red.
+ * Black and ivory carry the store; the red appears only where it means
+ * something. The garments stay the brightest thing on every page.
  */
 
 @theme {
   /* Patina (dark) */
-  --color-ink: #0c1311;
-  --color-ink-2: #131d1a;
-  --color-ink-3: #1d2a26;
-  --color-mist: #9aa59e; /* muted text on ink: 7.3:1 */
+  --color-ink: #111111;
+  --color-ink-2: #1a1a1a;
+  --color-ink-3: #262626;
+  --color-mist: #a8a6a1; /* muted text on ink: 7.3:1 */
 
   /* Sand (light) */
-  --color-sand: #f7f2e9; /* page */
-  --color-sand-2: #efe7d9; /* product panels */
-  --color-sand-3: #e2d6c2; /* strong lines, hover fills */
-  --color-stone: #5b625c; /* muted text on sand: 5.6:1 */
+  --color-sand: #f7f5f0; /* page */
+  --color-sand-2: #eeebe4; /* product panels */
+  --color-sand-3: #e2ded5; /* strong lines, hover fills */
+  --color-stone: #5e5c58; /* muted text on sand: 5.6:1 */
 
   /* Metal + accent */
-  --color-silver: #c7ccc8;
-  --color-verdigris: #7fb09a; /* accent on ink */
-  --color-verdigris-deep: #2f5d4e; /* accent on sand: 6.6:1 */
+  --color-silver: #d6d3cc;
+  --color-verdigris: #c8a96a; /* accent on ink */
+  --color-verdigris-deep: #8a1c24; /* accent on sand: 6.6:1 */
+
+  /* Signature red, in the way luxury houses own one colour: a few big,
+     confident moments (the brand block, New, the bag count). Never tints,
+     gradients or a second accent. */
+  --color-signature: #8a1c24;
 
   /* Status (meaning only) */
   --color-danger: #a3271f;
-  --color-success: #2f5d4e;
+  --color-success: #1f7a4d;
   --color-attention: #b8862b; /* "needs a look": dots and rules, not text */
   --color-attention-deep: #7a5410; /* attention as text on sand: 6.1:1 */
 

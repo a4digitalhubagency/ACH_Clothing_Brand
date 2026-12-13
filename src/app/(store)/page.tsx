@@ -8,7 +8,7 @@ import { TechDrawing } from "@/features/home/tech-drawing";
 import { TilePair, type Tile } from "@/features/home/tiles";
 
 // Tonal grounds behind contained product shots, as a studio would light them.
-const TONES = ["bg-[#ebe5d9]", "bg-[#e2dacb]"];
+const TONES = ["bg-sand-2", "bg-sand-3"];
 
 export default async function HomePage() {
   const [products, categories] = await Promise.all([getCatalog(), getCategories()]);
