@@ -65,7 +65,7 @@ export function SiteFooter() {
 
       <p
         aria-hidden="true"
-        className="display pointer-events-none -mb-[0.2em] select-none text-center text-[19vw] leading-[0.8] tracking-[0.04em] text-sand/[0.045]"
+        className="display pointer-events-none select-none overflow-hidden whitespace-nowrap pb-[3vw] pt-[1vw] text-center text-[18vw] leading-[0.9] tracking-[0.04em] text-sand/[0.14]"
       >
         UPSCALE
       </p>
