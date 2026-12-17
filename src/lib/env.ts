@@ -36,6 +36,21 @@ const schema = z.object({
   BACHS_WEBHOOK_SECRET: unset(z.string().min(1)),
   BACHS_API_BASE_URL: z.url().default("https://sandbox-api.bachs.io"),
 
+  // Shippo, for buying courier labels from the admin: the API token from
+  // Settings → API (shippo_test_ while trying it, shippo_live_ for real).
+  SHIPPO_API_TOKEN: unset(z.string().regex(/^shippo_(test|live)_/, "Expected a shippo_test_ or shippo_live_ token")),
+  // Only to override the API host; normally left unset.
+  SHIPPO_API_BASE_URL: unset(z.url()),
+  // Where parcels are picked up from, printed on every label.
+  SHIP_FROM_NAME: unset(z.string().min(1)),
+  SHIP_FROM_STREET: unset(z.string().min(1)),
+  SHIP_FROM_CITY: unset(z.string().min(1)),
+  SHIP_FROM_PROVINCE: unset(z.string().min(1)),
+  SHIP_FROM_POSTAL: unset(z.string().min(1)),
+  SHIP_FROM_COUNTRY: z.preprocess((v) => (v === "" ? undefined : v), z.string().length(2).default("CA")),
+  SHIP_FROM_PHONE: unset(z.string().min(1)),
+  SHIP_FROM_EMAIL: unset(z.email()),
+
   // Cloudinary, for product photos uploaded in the admin: the "API environment
   // variable" from the Cloudinary dashboard, cloudinary://key:secret@cloud.
   // Unset in development: photos are saved under public/uploads instead.

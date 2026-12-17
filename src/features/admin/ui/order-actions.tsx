@@ -17,6 +17,8 @@ import { cn } from "@/lib/cn";
 import { DURATION, EASE, SPRING } from "@/lib/motion";
 import { useStored, writeStored } from "@/lib/use-stored";
 
+import type { Label } from "@/features/shipping/shippo";
+
 import { COURIERS, UNDO_MS } from "../constants";
 import {
   markDelivered,
@@ -25,6 +27,7 @@ import {
   undoDelivered,
   undoShipped,
 } from "../order-actions";
+import { LabelPanel } from "./label-panel";
 
 type Toast =
   | { phase: "undo"; kind: "shipped" | "delivered"; eventId: string }
@@ -42,10 +45,13 @@ export function OrderActions({
   code,
   status,
   firstName,
+  shippo = false,
 }: {
   code: string;
   status: OrderStatus;
   firstName: string;
+  /** Shippo is set up: labels can be bought from the sheet. */
+  shippo?: boolean;
 }) {
   const [shown, setShown] = useOptimistic(status);
   const [pending, start] = useTransition();
@@ -153,6 +159,7 @@ export function OrderActions({
         open={sheet}
         onClose={() => setSheet(false)}
         firstName={firstName}
+        label={shippo ? code : null}
         onShip={async (input) => {
           let error: string | undefined;
           await new Promise<void>((resolve) =>
@@ -252,11 +259,14 @@ function ShipSheet({
   open,
   onClose,
   firstName,
+  label,
   onShip,
 }: {
   open: boolean;
   onClose: () => void;
   firstName: string;
+  /** The order code, when labels can be bought for it. */
+  label: string | null;
   onShip: (input: {
     carrier: string;
     trackingNumber: string;
@@ -274,14 +284,15 @@ function ShipSheet({
   const [link, setLink] = useState<string | null>(null);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [bought, setBought] = useState<Label | null>(null);
 
   const choice =
     picked ?? (last && COURIERS.some((c) => c.name === last) ? last : null);
   const courier = COURIERS.find((c) => c.name === choice);
-  const carrier = choice === "Other" ? other.trim() : (choice ?? "");
+  const carrier = bought ? bought.carrier : choice === "Other" ? other.trim() : (choice ?? "");
   // The link follows the number for couriers we know, until it's edited by hand.
   const autoLink =
-    courier?.track && number.trim() ? courier.track(number.trim()) : "";
+    !bought && courier?.track && number.trim() ? courier.track(number.trim()) : "";
   const trackingUrl = link ?? autoLink;
 
   async function submit(e: React.FormEvent) {
@@ -292,9 +303,10 @@ function ShipSheet({
     const err = await onShip({ carrier, trackingNumber: number, trackingUrl });
     setBusy(false);
     if (err) return setError(err);
-    if (choice && choice !== "Other") writeStored(LAST_COURIER, choice);
+    if (!bought && choice && choice !== "Other") writeStored(LAST_COURIER, choice);
     setNumber("");
     setLink(null);
+    setBought(null);
   }
 
   return (
@@ -346,7 +358,19 @@ function ShipSheet({
                 </button>
               </div>
 
-              {choice && choice !== "Other" && !browsing ? (
+              {label && (
+                <LabelPanel
+                  code={label}
+                  onBought={(l) => {
+                    setBought(l);
+                    setNumber(l.trackingNumber ?? "");
+                    setLink(l.trackingUrl);
+                    setError(undefined);
+                  }}
+                />
+              )}
+
+              {bought ? null : choice && choice !== "Other" && !browsing ? (
                 <div className="flex items-center justify-between border-y border-ink/10 py-3">
                   <div>
                     <p className="text-[13px] font-medium">Courier</p>

@@ -305,6 +305,8 @@ model Order {
   carrier         String?
   trackingNumber  String?
   trackingUrl     String?
+  /// Shippo transaction id of the label bought for this order, for reprinting.
+  labelId         String?
   shippedAt       DateTime?
   deliveredAt     DateTime?
 

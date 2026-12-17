@@ -9,7 +9,9 @@ import { countryName, getAdminOrder, TO_SHIP, type AdminOrder } from "@/features
 import { pieces, stamp, StatusPill } from "@/features/admin/ui/bits";
 import { CopyButton } from "@/features/admin/ui/copy-button";
 import { AttentionBanner, OrderActions } from "@/features/admin/ui/order-actions";
+import { ReprintLabel } from "@/features/admin/ui/label-panel";
 import { PackList } from "@/features/admin/ui/pack-list";
+import { shippoReady } from "@/features/shipping/shippo";
 import { formatMoney } from "@/lib/money";
 
 export async function generateMetadata({ params }: PageProps<"/admin/orders/[code]">): Promise<Metadata> {
@@ -148,7 +150,7 @@ async function Detail({ params }: Pick<PageProps<"/admin/orders/[code]">, "param
         </section>
       </div>
 
-      <OrderActions code={order.code} status={order.status} firstName={order.shipFirstName} />
+      <OrderActions code={order.code} status={order.status} firstName={order.shipFirstName} shippo={shippoReady()} />
     </div>
   );
 }
@@ -161,6 +163,12 @@ function Shipping({ order, address }: { order: AdminOrder; address: string }) {
         {order.shipFirstName} {order.shipLastName}
       </p>
       <p className="mt-1 text-[14px] leading-relaxed text-stone">{address}</p>
+      {order.labelId && !order.carrier && (
+        <div className="mt-5 border-l-2 border-ink pl-3">
+          <p className="text-[14px] font-medium">Label bought, not yet marked shipped</p>
+          <ReprintLabel code={order.code} />
+        </div>
+      )}
       {order.carrier && (
         <div className="mt-5 border-l-2 border-ink pl-3">
           <p className="text-[14px] font-medium">
@@ -176,6 +184,7 @@ function Shipping({ order, address }: { order: AdminOrder; address: string }) {
               Open tracking ↗
             </a>
           )}
+          {order.labelId && <div><ReprintLabel code={order.code} /></div>}
         </div>
       )}
     </section>
@@ -189,6 +198,7 @@ const EVENTS: Record<string, string> = {
   needs_attention: "Flagged for a look",
   attention_resolved: "Marked handled",
   paid_late: "Paid after the hold ended",
+  label_bought: "Label bought",
   shipped: "Shipped, customer emailed",
   ship_undone: "Shipping undone",
   delivered: "Marked delivered",
