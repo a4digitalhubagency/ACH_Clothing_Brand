@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { CheckIcon, ChevronDown, TruckIcon } from "@/components/ui/icons";
+import { Sheet } from "@/components/ui/sheet";
+import { CheckIcon, PlusIcon, TruckIcon } from "@/components/ui/icons";
 import { useCart } from "@/features/cart/cart-context";
 import { OnlyIn, Price, useCurrency } from "@/features/currency/currency-context";
 import { cn } from "@/lib/cn";
@@ -29,6 +30,7 @@ export function ProductPurchase({ product, destinations }: { product: Product; d
   const [nudge, setNudge] = useState(false);
   const ctaRef = useRef<HTMLDivElement>(null);
   const [ctaVisible, setCtaVisible] = useState(true);
+  const [info, setInfo] = useState<InfoKey | null>(null);
 
   const variant = product.variants.find((v) => v.size === size);
   const soldOut = variant?.stock === 0;
@@ -87,9 +89,9 @@ export function ProductPurchase({ product, destinations }: { product: Product; d
           <span>
             Size: <span className="font-medium">{size ?? "Select"}</span>
           </span>
-          <a href="#size-fit" className="text-stone underline underline-offset-4 hover:text-ink">
+          <button onClick={() => setInfo("size")} className="text-stone underline underline-offset-4 hover:text-ink">
             Size guide
-          </a>
+          </button>
         </div>
         <motion.div
           role="radiogroup"
@@ -159,27 +161,36 @@ export function ProductPurchase({ product, destinations }: { product: Product; d
         <DeliveryLine destinations={destinations} />
       </div>
 
-      <div className="border-t border-ink/10">
-        <Accordion title="Details" defaultOpen>
-          <p>{product.description}</p>
-        </Accordion>
-        <Accordion title="Specifications">
+      <p className="text-[14px] leading-relaxed text-ink/80">{product.description}</p>
+
+      {/* The rest opens in a sheet, so the page stays short on a phone. */}
+      <div className="-mt-2 border-t border-ink/10">
+        {(Object.keys(INFO) as InfoKey[]).map((k) => (
+          <button
+            key={k}
+            onClick={() => setInfo(k)}
+            className="flex h-14 w-full items-center justify-between border-b border-ink/10 text-left text-[15px] font-medium"
+          >
+            {INFO[k]}
+            <PlusIcon className="size-4 text-stone" />
+          </button>
+        ))}
+      </div>
+
+      <Sheet open={info !== null} onClose={() => setInfo(null)} title={info ? INFO[info] : ""}>
+        {info === "specs" && (
           <dl className="divide-y divide-ink/10">
             {product.specs.map((s) => (
-              <div key={s.label} className="grid grid-cols-[120px_1fr] gap-4 py-2.5">
+              <div key={s.label} className="grid grid-cols-[120px_1fr] gap-4 py-3">
                 <dt className="eyebrow pt-0.5 text-[10px] text-stone">{s.label}</dt>
                 <dd>{s.value}</dd>
               </div>
             ))}
           </dl>
-        </Accordion>
-        <Accordion title="Size & fit" id="size-fit">
-          <p>[Size chart from client: chest, length and waist per size, in cm and inches.]</p>
-        </Accordion>
-        <Accordion title="Shipping & returns">
-          <p>[Shipping zones, delivery windows and returns policy from client.]</p>
-        </Accordion>
-      </div>
+        )}
+        {info === "size" && <p>[Size chart from client: chest, length and waist per size, in cm and inches.]</p>}
+        {info === "shipping" && <p>[Shipping zones, delivery windows and returns policy from client.]</p>}
+      </Sheet>
 
       {/* Sticky mobile purchase bar */}
       <AnimatePresence>
@@ -205,17 +216,8 @@ export function ProductPurchase({ product, destinations }: { product: Product; d
   );
 }
 
-function Accordion({ title, children, defaultOpen, id }: { title: string; children: React.ReactNode; defaultOpen?: boolean; id?: string }) {
-  return (
-    <details id={id} open={defaultOpen} className="group border-b border-ink/10">
-      <summary className="flex h-14 cursor-pointer list-none items-center justify-between text-[15px] font-medium [&::-webkit-details-marker]:hidden">
-        {title}
-        <ChevronDown className="size-4 transition-transform duration-300 group-open:rotate-180" />
-      </summary>
-      <div className="pb-6 text-[14px] leading-relaxed text-ink/80">{children}</div>
-    </details>
-  );
-}
+const INFO = { specs: "Specifications", size: "Size & fit", shipping: "Shipping & returns" } as const;
+type InfoKey = keyof typeof INFO;
 
 /**
  * Delivery to the visitor's country, with dates: the answer to the question
@@ -253,8 +255,8 @@ function DeliveryLine({ destinations }: { destinations: Destination[] }) {
   }
 
   return (
-    <div className="flex items-start gap-4 border border-ink/10 bg-sand-2/60 px-4 py-4">
-      <TruckIcon className="mt-0.5 size-5 shrink-0 text-verdigris-deep" />
+    <div className="flex items-start gap-3 pt-1">
+      <TruckIcon className="mt-0.5 size-5 shrink-0 text-stone" />
       <div className="min-w-0">
         <p className="eyebrow text-[10px] text-stone">{eyebrow}</p>
         <motion.p
@@ -262,11 +264,11 @@ function DeliveryLine({ destinations }: { destinations: Destination[] }) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: DURATION.base, ease: EASE }}
-          className="display mt-1.5 text-[24px] leading-none"
+          className="mt-1 text-[14px] font-medium"
         >
           {headline}
         </motion.p>
-        <p className="mt-2 text-[12.5px] text-stone">{detail}</p>
+        <p className="mt-0.5 text-[12.5px] text-stone">{detail}</p>
       </div>
     </div>
   );

@@ -9,7 +9,18 @@ import { cn } from "@/lib/cn";
 
 import type { Product } from "../types";
 
-export function ProductCard({ product, priority = false, className }: { product: Product; priority?: boolean; className?: string }) {
+/** showNew: pass false when every piece in view is new, so the badge still means something. */
+export function ProductCard({
+  product,
+  priority = false,
+  showNew = true,
+  className,
+}: {
+  product: Product;
+  priority?: boolean;
+  showNew?: boolean;
+  className?: string;
+}) {
   const { add, open } = useCart();
   const [front, back] = product.images;
   const soldOut = product.variants.every((v) => v.stock === 0);
@@ -37,7 +48,7 @@ export function ProductCard({ product, priority = false, className }: { product:
           />
         )}
         <div className="pointer-events-none absolute left-2.5 top-2.5 z-20 flex gap-2 sm:left-4 sm:top-4">
-          {product.isNew && <span className="eyebrow bg-signature px-2 py-1.5 text-[10px] text-white">New</span>}
+          {showNew && product.isNew && <span className="eyebrow bg-signature px-2 py-1.5 text-[10px] text-white">New</span>}
           {soldOut && <span className="eyebrow bg-sand px-2 py-1.5 text-[10px] text-ink">Sold out</span>}
         </div>
 

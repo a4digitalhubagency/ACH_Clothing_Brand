@@ -94,7 +94,7 @@ async function ProductDetail({ params }: Pick<PageProps<"/products/[slug]">, "pa
           <div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-6 sm:gap-y-14 lg:grid-cols-3">
             {related.map((p, i) => (
               <Reveal key={p.slug} delay={i * 0.06}>
-                <ProductCard product={p} />
+                <ProductCard product={p} showNew={catalog.some((c) => !c.isNew)} />
               </Reveal>
             ))}
           </div>

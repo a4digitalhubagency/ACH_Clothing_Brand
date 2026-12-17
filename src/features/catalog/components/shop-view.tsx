@@ -89,7 +89,7 @@ async function Results({ category, searchParams }: { category?: CategorySlug; se
         <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-10 sm:mt-10 sm:gap-x-6 sm:gap-y-14 lg:grid-cols-3">
           {results.map((p, i) => (
             <Reveal key={p.slug} delay={i * 0.06}>
-              <ProductCard product={p} priority={i < 2} />
+              <ProductCard product={p} priority={i < 2} showNew={catalog.some((c) => !c.isNew)} />
             </Reveal>
           ))}
         </div>

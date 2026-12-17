@@ -116,9 +116,9 @@ function SectionHead({ title, count, hint, tone }: { title: string; count: numbe
 function AllDone() {
   return (
     <section className="flex flex-col items-start border-t border-ink/10 pt-10">
-      <p className="display text-[34px] leading-none">All done.</p>
+      <p className="display text-[34px] leading-none">Nothing to ship.</p>
       <p className="mt-3 max-w-sm text-[14px] leading-relaxed text-stone">
-        Every paid order has shipped. New ones appear here, and in your email, as they come in.
+        New orders appear here, and in your email, the moment they are paid.
       </p>
       <Link href="/admin/orders" className="mt-6 inline-flex min-h-11 items-center text-[14px] font-medium underline underline-offset-4">
         See all orders
