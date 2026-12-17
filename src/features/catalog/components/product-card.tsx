@@ -84,7 +84,7 @@ export function ProductCard({
             </Link>
           </h3>
           <p className="mt-1 hidden text-[13px] text-stone sm:block">{product.tagline}</p>
-          <span className="mt-1 inline-flex items-center gap-2 text-[12px] text-stone sm:mt-2">
+          <span className="mt-2 hidden items-center gap-2 text-[12px] text-stone sm:inline-flex">
             <span className="size-2.5 rounded-full ring-1 ring-ink/20" style={{ background: product.colour.swatch }} />
             {product.colour.name}
           </span>

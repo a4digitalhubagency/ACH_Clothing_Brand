@@ -4,11 +4,12 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 
 import { ArrowRight, Button, ButtonLink } from "@/components/ui/button";
 import { Check, EMAIL_RE, Field, Select } from "@/components/ui/field";
-import { ChevronDown, LockIcon } from "@/components/ui/icons";
+import { LockIcon, PlusIcon } from "@/components/ui/icons";
+import { Sheet } from "@/components/ui/sheet";
 import { Ticker } from "@/components/ui/ticker";
 import { useCart } from "@/features/cart/cart-context";
 import { PromoField } from "@/features/cart/cart-drawer";
@@ -59,6 +60,36 @@ function validate(name: string, value: string): string | undefined {
   if (required && !v) return required;
   if (name === "email" && !EMAIL_RE.test(v)) return "That email doesn't look right.";
   if (name === "phone" && v.replace(/\D/g, "").length < 6) return "Enter a phone number the courier can call.";
+}
+
+type Address = Omit<Details, "email" | "country">;
+const ADDRESS_KEYS = ["firstName", "lastName", "address1", "address2", "city", "region", "postal", "phone"] as const;
+const toAddress = (d: Partial<Details> | null | undefined): Address =>
+  Object.fromEntries(ADDRESS_KEYS.map((k) => [k, d?.[k] ?? ""])) as Address;
+const isAddressKey = (k: string) => (ADDRESS_KEYS as readonly string[]).includes(k);
+
+/** Errors for the address fields alone, keyed by field. */
+function addressErrors(a: Address) {
+  const out: Record<string, string> = {};
+  for (const k of ADDRESS_KEYS) {
+    const msg = validate(k, a[k]);
+    if (msg) out[k] = msg;
+  }
+  return out;
+}
+
+const WIDE = "(min-width: 1024px)";
+/** Desktop has room for the address inline; phones get it in a sheet. Checkout renders client-only, so no hydration gap. */
+function useWide() {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia(WIDE);
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(WIDE).matches,
+    () => false,
+  );
 }
 
 export type SavedAddress = {
@@ -134,6 +165,9 @@ function Checkout({
   const picked = addresses.find((a) => a.id === addressId);
   const saved = picked && account ? fromAddress(picked, account.email) : addressId === "new" && account ? { email: account.email } : initial;
   const [saveAddress, setSaveAddress] = useState(true);
+  const [addr, setAddr] = useState<Address>(() => toAddress(saved));
+  const [addrOpen, setAddrOpen] = useState(false);
+  const wide = useWide();
 
   const [country, setCountry] = useState(() => {
     const fallback = currency === "NGN" ? "NG" : "US";
@@ -166,6 +200,9 @@ function Checkout({
   const [remember, setRemember] = useState(true);
   const [marketing, setMarketing] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
+  // A second line, once there, always shows, so it is never dropped.
+  const [line2Asked, setShowLine2] = useState(false);
+  const showLine2 = line2Asked || !!addr.address2;
 
   const shipping = rate?.amount ?? 0;
   const total = cart.total + shipping;
@@ -201,7 +238,8 @@ function Checkout({
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    // On a phone the address lives in a sheet outside the form, so it comes from state.
+    const data: Record<string, string> = { ...(Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>), ...addr };
 
     const next: Record<string, string> = {};
     for (const name of Object.keys(REQUIRED)) {
@@ -213,6 +251,7 @@ function Checkout({
     setFormError(undefined);
     setAdjusted([]);
     const first = Object.keys(next)[0];
+    if (first && isAddressKey(first) && !wide) return openAddress(first);
     if (first) return document.getElementById(first)?.focus();
 
     startTransition(async () => {
@@ -274,6 +313,86 @@ function Checkout({
     });
   }
 
+  const setField = (k: keyof Address) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setAddr((a) => ({ ...a, [k]: value }));
+  };
+
+  function openAddress(focus?: string) {
+    setAddrOpen(true);
+    // After the sheet has slid in, past its own autofocus.
+    if (focus) setTimeout(() => document.getElementById(focus)?.focus(), 450);
+  }
+
+  function confirmAddress() {
+    const found = addressErrors(addr);
+    setErrors((prev) => ({ ...Object.fromEntries(Object.entries(prev).filter(([k]) => !isAddressKey(k))), ...found }));
+    const first = Object.keys(found)[0];
+    if (first) document.getElementById(first)?.focus();
+    else setAddrOpen(false);
+  }
+
+  const addressDone = Object.keys(addressErrors(addr)).length === 0;
+  const addressFlagged = Object.keys(errors).some(isAddressKey);
+
+  const addressFields = (
+    <>
+      {addresses.length > 0 && (
+        <Select
+          id="savedAddress"
+          label="Deliver to"
+          value={addressId}
+          onChange={(e) => {
+            setAddressId(e.target.value);
+            const a = addresses.find((x) => x.id === e.target.value);
+            setAddr(a ? toAddress(fromAddress(a, "")) : toAddress(null));
+            if (a && a.countryCode !== country) chooseCountry(a.countryCode);
+          }}
+        >
+          {addresses.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.firstName} {a.lastName}, {a.line1}, {a.city}
+            </option>
+          ))}
+          <option value="new">A new address</option>
+        </Select>
+      )}
+      <Select id="country" label="Country" autoComplete="country" value={country} onChange={(e) => chooseCountry(e.target.value)}>
+        {destinations.map((d) => (
+          <option key={d.code} value={d.code}>
+            {d.name}
+          </option>
+        ))}
+      </Select>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <Field id="firstName" label="First name" autoComplete="given-name" value={addr.firstName} onChange={setField("firstName")} error={errors.firstName} />
+        <Field id="lastName" label="Last name" autoComplete="family-name" value={addr.lastName} onChange={setField("lastName")} error={errors.lastName} />
+      </div>
+      <Field id="address1" label="Street address" autoComplete="address-line1" value={addr.address1} onChange={setField("address1")} error={errors.address1} />
+      {showLine2 ? (
+        <Field id="address2" label="Apartment, suite, etc. (optional)" autoComplete="address-line2" value={addr.address2} onChange={setField("address2")} />
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            setShowLine2(true);
+            requestAnimationFrame(() => document.getElementById("address2")?.focus());
+          }}
+          className="-mt-1 inline-flex min-h-11 items-center gap-2 self-start text-[13px] text-stone hover:text-ink"
+        >
+          <PlusIcon className="size-3.5" /> Add apartment, suite, etc.
+        </button>
+      )}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <Field id="city" label="City" autoComplete="address-level2" value={addr.city} onChange={setField("city")} error={errors.city} />
+        <Field id="region" label={regionLabel(country)} autoComplete="address-level1" value={addr.region} onChange={setField("region")} error={errors.region} />
+        <Field id="postal" label={postalLabel(country)} autoComplete="postal-code" value={addr.postal} onChange={setField("postal")} className="col-span-2 sm:col-span-1" />
+      </div>
+      <Field id="phone" label="Phone" type="tel" autoComplete="tel" inputMode="tel" value={addr.phone} onChange={setField("phone")} error={errors.phone} hint="Only for the courier, on delivery day." />
+      {account && addressId === "new" && <Check label="Save this address to my account" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} />}
+    </>
+  );
+
   const summary = (
     <div className="flex flex-col gap-6">
       <ul className="flex flex-col gap-4">
@@ -321,35 +440,31 @@ function Checkout({
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-20">
-      {/* Mobile: the total is always visible; the detail is one tap away. */}
-      <div className="border-y border-ink/10 lg:hidden">
+      {/* Mobile: what you're buying and the total stay in one row; the detail opens in a sheet. */}
+      <div className="lg:hidden">
         <button
           type="button"
-          onClick={() => setSummaryOpen((o) => !o)}
-          aria-expanded={summaryOpen}
-          aria-controls="mobile-summary"
-          className="flex h-14 w-full items-center justify-between text-[14px]"
+          onClick={() => setSummaryOpen(true)}
+          className="flex w-full items-center gap-4 border-y border-ink/10 py-3 text-left"
         >
-          <span className="flex items-center gap-2">
-            {summaryOpen ? "Hide" : "Show"} order summary
-            <ChevronDown className={cn("size-4 transition-transform duration-300", summaryOpen && "rotate-180")} />
+          <span className="flex -space-x-3">
+            {cart.lines.slice(0, 3).map((l) => (
+              <span key={l.sku} className="relative aspect-[4/5] w-10 bg-sand-2 ring-2 ring-sand">
+                <Image src={l.product.images[0].src} alt="" fill sizes="40px" className="object-contain p-0.5" />
+              </span>
+            ))}
           </span>
-          <Ticker value={format(total)} className="font-mono" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14px] font-medium">
+              {cart.lines.reduce((n, l) => n + l.qty, 0)} {cart.lines.reduce((n, l) => n + l.qty, 0) === 1 ? "piece" : "pieces"}
+            </span>
+            <span className="block text-[12px] text-stone underline underline-offset-4">View order</span>
+          </span>
+          <Ticker value={format(total)} className="font-mono text-[15px] font-medium" />
         </button>
-        <AnimatePresence initial={false}>
-          {summaryOpen && (
-            <motion.div
-              id="mobile-summary"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.4, ease: EASE }}
-              className="overflow-hidden"
-            >
-              <div className="pb-6 pt-2">{summary}</div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <Sheet open={summaryOpen} onClose={() => setSummaryOpen(false)} title="Your order">
+          {summary}
+        </Sheet>
       </div>
 
       <form onSubmit={onSubmit} onBlur={onBlur} onInput={onInput} noValidate className="flex flex-col gap-12 lg:gap-14">
@@ -402,54 +517,65 @@ function Checkout({
         </Section>
 
         <Section n="02" title="Delivery" delay={0.06}>
-          {addresses.length > 0 && (
-            <Select
-              id="savedAddress"
-              label="Deliver to"
-              value={addressId}
-              onChange={(e) => {
-                setAddressId(e.target.value);
-                const a = addresses.find((x) => x.id === e.target.value);
-                if (a && a.countryCode !== country) chooseCountry(a.countryCode);
-              }}
-            >
-              {addresses.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.firstName} {a.lastName}, {a.line1}, {a.city}
-                </option>
-              ))}
-              <option value="new">A new address</option>
-            </Select>
-          )}
-          <div key={addressId} className="contents">
-          <Select
-            id="country"
-            label="Country"
-            autoComplete="country"
-            value={country}
-            onChange={(e) => chooseCountry(e.target.value)}
-          >
-            {destinations.map((d) => (
-              <option key={d.code} value={d.code}>
-                {d.name}
-              </option>
-            ))}
-          </Select>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            <Field id="firstName" label="First name" autoComplete="given-name" defaultValue={saved?.firstName} error={errors.firstName} />
-            <Field id="lastName" label="Last name" autoComplete="family-name" defaultValue={saved?.lastName} error={errors.lastName} />
-          </div>
-          <Field id="address1" label="Street address" autoComplete="address-line1" defaultValue={saved?.address1} error={errors.address1} />
-          <Field id="address2" label="Apartment, suite, etc. (optional)" autoComplete="address-line2" defaultValue={saved?.address2} />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-            <Field id="city" label="City" autoComplete="address-level2" defaultValue={saved?.city} error={errors.city} />
-            <Field id="region" label={regionLabel(country)} autoComplete="address-level1" defaultValue={saved?.region} error={errors.region} />
-            <Field id="postal" label={postalLabel(country)} autoComplete="postal-code" defaultValue={saved?.postal} className="col-span-2 sm:col-span-1" />
-          </div>
-          <Field id="phone" label="Phone" type="tel" autoComplete="tel" inputMode="tel" defaultValue={saved?.phone} error={errors.phone} hint="Only for the courier, on delivery day." />
-          </div>
-          {account && addressId === "new" && (
-            <Check label="Save this address to my account" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} />
+          {wide ? (
+            addressFields
+          ) : (
+            <>
+              {/* Phones: one row here, the form in a sheet from below. */}
+              <button
+                type="button"
+                onClick={() => openAddress()}
+                className={cn(
+                  "flex w-full items-start gap-4 border px-4 py-4 text-left transition-colors",
+                  addressFlagged ? "border-danger" : addressDone ? "border-ink/15" : "border-dashed border-ink/30",
+                )}
+              >
+                {addressDone ? (
+                  <>
+                    <span className="min-w-0 flex-1 text-[14px] leading-relaxed">
+                      <span className="block font-medium">
+                        {addr.firstName} {addr.lastName}
+                      </span>
+                      <span className="block truncate text-stone">
+                        {addr.address1}
+                        {addr.address2 && `, ${addr.address2}`}
+                      </span>
+                      <span className="block truncate text-stone">
+                        {addr.city}, {addr.region}
+                        {addr.postal && ` ${addr.postal}`} · {destination?.name}
+                      </span>
+                      <span className="block text-stone">{addr.phone}</span>
+                    </span>
+                    <span className="text-[13px] underline underline-offset-4">Edit</span>
+                  </>
+                ) : (
+                  <>
+                    <PlusIcon className="mt-0.5 size-4 shrink-0" />
+                    <span className="flex-1">
+                      <span className="block text-[14px] font-medium">Add delivery address</span>
+                      <span className="block text-[13px] text-stone">Delivering to {destination?.name ?? "your country"}</span>
+                    </span>
+                  </>
+                )}
+              </button>
+              {addressFlagged && <p className="-mt-2 text-[12px] text-danger">Some address details are missing. Tap to finish them.</p>}
+              <Sheet open={addrOpen} onClose={() => setAddrOpen(false)} title="Delivery address">
+                <div
+                  className="flex flex-col gap-4"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") {
+                      e.preventDefault();
+                      confirmAddress();
+                    }
+                  }}
+                >
+                  {addressFields}
+                  <Button type="button" size="lg" className="mt-2 w-full" onClick={confirmAddress}>
+                    Use this address
+                  </Button>
+                </div>
+              </Sheet>
+            </>
           )}
         </Section>
 
@@ -492,8 +618,8 @@ function Checkout({
         </Section>
 
         <Section n="04" title="Payment" delay={0.18}>
-          <div className="flex items-start gap-4 bg-sand-2 p-5 text-[14px]">
-            <LockIcon className="mt-0.5 size-4 shrink-0" />
+          <div className="flex items-start gap-3 text-[14px]">
+            <LockIcon className="mt-0.5 size-4 shrink-0 text-stone" />
             <div className="space-y-1">
               <p className="font-medium">Pay on our partner’s secure page</p>
               <p className="text-stone">

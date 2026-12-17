@@ -25,7 +25,7 @@ export async function ShopView({ category, searchParams }: { category?: Category
   return (
     <div className="pt-[72px]">
       <header className="container-page pb-8 pt-10 sm:pb-10 sm:pt-16 lg:pt-24">
-        <nav aria-label="Breadcrumb" className="eyebrow mb-6 flex gap-2 text-[10px] text-stone">
+        <nav aria-label="Breadcrumb" className="eyebrow mb-6 hidden gap-2 text-[10px] text-stone sm:flex">
           <Link href="/" className="hover:text-ink">Home</Link>/
           {meta ? (
             <>

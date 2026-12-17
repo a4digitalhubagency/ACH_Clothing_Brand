@@ -108,7 +108,9 @@ export function ShopFilters({ colours, resultCount }: { colours: Colour[]; resul
       <div className="sticky top-[72px] z-20 -mx-5 flex items-center justify-between gap-3 border-y border-ink/10 bg-sand/95 px-5 py-3 backdrop-blur-sm sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:py-4 sm:backdrop-blur-none">
         <div className="flex min-w-0 items-center gap-3 sm:gap-5">
           <button onClick={() => setSheetOpen(true)} className="inline-flex h-10 items-center gap-2 border border-ink/15 px-4 text-[13px] lg:hidden">
-            Filter {activeCount > 0 && <span className="font-mono text-[11px]">({activeCount})</span>}
+            <span className="sm:hidden">Filter & sort</span>
+            <span className="hidden sm:inline">Filter</span>
+            {activeCount > 0 && <span className="font-mono text-[11px]">({activeCount})</span>}
           </button>
           <p className="whitespace-nowrap font-mono text-[12px] text-stone" aria-live="polite">
             {resultCount} {resultCount === 1 ? "piece" : "pieces"}
@@ -122,8 +124,9 @@ export function ShopFilters({ colours, resultCount }: { colours: Colour[]; resul
             </button>
           )}
         </div>
-        <label className="relative inline-flex items-center gap-2 text-[13px]">
-          <span className="sr-only text-stone sm:not-sr-only">Sort</span>
+        {/* Phones sort from the sheet: one calm button instead of two mismatched controls. */}
+        <label className="relative hidden items-center gap-2 text-[13px] sm:inline-flex">
+          <span className="text-stone">Sort</span>
           <select
             value={sort}
             onChange={(e) => update((p) => p.set("sort", e.target.value))}
@@ -147,6 +150,16 @@ export function ShopFilters({ colours, resultCount }: { colours: Colour[]; resul
         resultCount={resultCount}
         onClear={activeCount > 0 ? () => update((p) => ["size", "colour", "new", "max"].forEach((k) => p.delete(k))) : undefined}
       >
+        <fieldset className="mb-8 sm:hidden">
+          <legend className="eyebrow mb-3 text-[10px] text-stone">Sort</legend>
+          <div className="flex flex-wrap gap-1.5">
+            {SORTS.map((o) => (
+              <Chip key={o.key} on={sort === o.key} onClick={() => update((p) => p.set("sort", o.key))}>
+                {o.label}
+              </Chip>
+            ))}
+          </div>
+        </fieldset>
         {panel}
       </FilterSheet>
     </div>
@@ -200,7 +213,10 @@ function FilterSheet({
             className="absolute inset-x-0 bottom-0 flex max-h-[85svh] flex-col bg-sand"
           >
             <div className="flex items-center justify-between border-b border-ink/10 px-5 py-3">
-              <p className="display text-[26px]">Filter</p>
+              <p className="display text-[26px]">
+                <span className="sm:hidden">Filter & sort</span>
+                <span className="hidden sm:inline">Filter</span>
+              </p>
               {onClear && (
                 <button onClick={onClear} className="ml-auto mr-3 min-h-11 text-[14px] text-stone underline underline-offset-4 hover:text-ink">
                   Clear all
