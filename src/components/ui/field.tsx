@@ -14,7 +14,7 @@ type Common = { id: string; label: string; error?: string; hint?: string; classN
 const control = (error?: string) =>
   cn(
     "w-full border bg-sand px-3 text-[16px] transition-[border-color,box-shadow] duration-200 placeholder:text-stone/60 focus:outline-none",
-    error ? "border-danger shadow-[0_0_0_3px_rgb(163_39_31/0.08)]" : "border-ink/15 hover:border-ink/30 focus:border-ink focus:shadow-[0_0_0_3px_rgb(12_19_17/0.06)]",
+    error ? "border-danger shadow-[0_0_0_3px_rgb(163_39_31/0.08)]" : "border-ink/15 hover:border-ink/30 focus:border-ink focus:shadow-[0_0_0_3px_rgb(17_17_17/0.06)]",
   );
 
 function Message({ id, error, hint }: { id: string; error?: string; hint?: string }) {

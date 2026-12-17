@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Upscale Admin", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: "#f7f2e9" };
+export const viewport: Viewport = { themeColor: "#f7f5f0" };
 
 export default function AdminRoot({ children }: LayoutProps<"/admin">) {
   return <div className="flex min-h-svh flex-col bg-sand text-ink">{children}</div>;

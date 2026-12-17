@@ -45,7 +45,7 @@ export function CartDrawer() {
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 260, damping: 32 }}
-            className="absolute inset-y-0 right-0 flex w-full max-w-[460px] flex-col bg-sand text-ink shadow-[-40px_0_80px_rgb(12_19_17/0.18)]"
+            className="absolute inset-y-0 right-0 flex w-full max-w-[460px] flex-col bg-sand text-ink shadow-[-40px_0_80px_rgb(17_17_17/0.18)]"
           >
             <div className="flex h-[72px] items-center justify-between border-b border-ink/10 px-6">
               <h2 id="bag-title" className="display text-[28px]">

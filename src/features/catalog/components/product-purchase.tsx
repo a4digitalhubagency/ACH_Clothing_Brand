@@ -47,7 +47,7 @@ export function ProductPurchase({ product, destinations }: { product: Product; d
   function addToBag(thenCheckout = false) {
     if (!variant) {
       setNudge(true);
-      setTimeout(() => setNudge(false), 600);
+      setTimeout(() => setNudge(false), 2500);
       document.getElementById("size-picker")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
@@ -86,8 +86,11 @@ export function ProductPurchase({ product, destinations }: { product: Product; d
 
       <div id="size-picker">
         <div className="mb-3 flex items-center justify-between text-[14px]">
-          <span>
+          {/* Stock and nudges sit in this line, so nothing below has to reserve space. */}
+          <span aria-live="polite">
             Size: <span className="font-medium">{size ?? "Select"}</span>
+            {variant && variant.stock > 0 && variant.stock <= 3 && <span className="text-verdigris-deep"> · Only {variant.stock} left</span>}
+            {nudge && !size && <span className="text-danger"> · Choose a size first</span>}
           </span>
           <button onClick={() => setInfo("size")} className="text-stone underline underline-offset-4 hover:text-ink">
             Size guide
@@ -125,10 +128,6 @@ export function ProductPurchase({ product, destinations }: { product: Product; d
             );
           })}
         </motion.div>
-        <div className="mt-3 min-h-5 text-[13px]" aria-live="polite">
-          {variant && variant.stock > 0 && variant.stock <= 3 && <p className="text-verdigris-deep">Only {variant.stock} left in {variant.size}.</p>}
-          {nudge && !size && <p className="text-danger">Choose a size first.</p>}
-        </div>
       </div>
 
       <div ref={ctaRef} className="flex flex-col gap-3">

@@ -39,8 +39,8 @@ export default async function HomePage() {
       image: { src: "/images/campaign/hero-mobile.webp", alt: "", fit: "cover" },
     })),
     stocked[1]
-      ? { href: `/shop/${stocked[1].slug}`, title: stocked[1].name, cta: "Discover", image: { src: flat.images[0].src, alt: "" }, tone: "bg-ink" }
-      : { href: "/shop", title: "Everything", cta: "Shop all", image: { src: flat.images[0].src, alt: flat.images[0].alt }, tone: "bg-ink" },
+      ? { href: `/shop/${stocked[1].slug}`, title: stocked[1].name, cta: "Discover", image: { src: flat.images[0].src, alt: "" }, tone: "bg-sand-3" }
+      : { href: "/shop", title: "Everything", cta: "Shop all", image: { src: flat.images[0].src, alt: flat.images[0].alt }, tone: "bg-sand-3" },
   ];
 
   return (

@@ -1,12 +1,11 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
-import { ChevronDown, CloseIcon } from "@/components/ui/icons";
-import { useDialog } from "@/components/ui/use-dialog";
+import { Sheet } from "@/components/ui/sheet";
+import { ChevronDown } from "@/components/ui/icons";
 import { OnlyIn, useCurrency } from "@/features/currency/currency-context";
 import { cn } from "@/lib/cn";
 import { CURRENCIES, formatMoney } from "@/lib/money";
@@ -195,46 +194,30 @@ function FilterSheet({
   onClear?: () => void;
   children: React.ReactNode;
 }) {
-  const ref = useDialog<HTMLDivElement>(open, onClose);
   return (
-    <AnimatePresence>
-      {open && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <motion.div className="absolute inset-0 bg-ink/50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
-          <motion.div
-            ref={ref}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Filters"
-            initial={{ y: "100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "100%" }}
-            transition={{ type: "spring", stiffness: 280, damping: 34 }}
-            className="absolute inset-x-0 bottom-0 flex max-h-[85svh] flex-col bg-sand"
-          >
-            <div className="flex items-center justify-between border-b border-ink/10 px-5 py-3">
-              <p className="display text-[26px]">
-                <span className="sm:hidden">Filter & sort</span>
-                <span className="hidden sm:inline">Filter</span>
-              </p>
-              {onClear && (
-                <button onClick={onClear} className="ml-auto mr-3 min-h-11 text-[14px] text-stone underline underline-offset-4 hover:text-ink">
-                  Clear all
-                </button>
-              )}
-              <button onClick={onClose} aria-label="Close filters" className="-mr-2 inline-flex size-11 items-center justify-center" data-autofocus>
-                <CloseIcon />
-              </button>
-            </div>
-            <div className="overflow-y-auto px-5 py-6">{children}</div>
-            <div className="border-t border-ink/10 p-5">
-              <Button size="lg" className="w-full" onClick={onClose}>
-                Show {resultCount} {resultCount === 1 ? "piece" : "pieces"}
-              </Button>
-            </div>
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={
+        <>
+          <span className="sm:hidden">Filter & sort</span>
+          <span className="hidden sm:inline">Filter</span>
+        </>
+      }
+      action={
+        onClear && (
+          <button onClick={onClear} className="min-h-11 text-[14px] text-stone underline underline-offset-4 hover:text-ink">
+            Clear all
+          </button>
+        )
+      }
+      footer={
+        <Button size="lg" className="w-full" onClick={onClose}>
+          Show {resultCount} {resultCount === 1 ? "piece" : "pieces"}
+        </Button>
+      }
+    >
+      {children}
+    </Sheet>
   );
 }

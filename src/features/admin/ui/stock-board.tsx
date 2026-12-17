@@ -92,7 +92,7 @@ function SizeCell({ s }: { s: StockSize }) {
     <span
       className={cn(
         "relative flex h-11 min-w-11 flex-col items-center justify-center border px-1.5",
-        out ? "border-ink/10 bg-[repeating-linear-gradient(135deg,transparent_0_5px,rgb(12_19_17/0.05)_5px_6px)] text-stone" : "border-ink/15",
+        out ? "border-ink/10 bg-[repeating-linear-gradient(135deg,transparent_0_5px,rgb(17_17_17/0.05)_5px_6px)] text-stone" : "border-ink/15",
       )}
       aria-label={`${s.size}: ${s.stock} in stock`}
     >

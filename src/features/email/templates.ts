@@ -9,10 +9,10 @@ import { formatMoney, type Currency } from "@/lib/money";
 
 export type Email = { subject: string; html: string; text: string };
 
-const INK = "#0c1311";
-const SAND = "#f7f2e9";
-const SAND_2 = "#efe7d9";
-const STONE = "#5b625c";
+const INK = "#111111";
+const SAND = "#f7f5f0";
+const SAND_2 = "#eeebe4";
+const STONE = "#5e5c58";
 const SERIF = "'Instrument Serif', Georgia, 'Times New Roman', serif";
 const SANS = "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif";
 const MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace";

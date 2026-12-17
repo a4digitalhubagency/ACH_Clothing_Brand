@@ -96,7 +96,7 @@ export function Rack({ products }: { products: Product[] }) {
       >
         {/* The rail */}
         <div aria-hidden="true" className="absolute inset-x-[var(--gutter,24px)] top-[calc(var(--item)*0.035)] z-0">
-          <div className="h-[5px] rounded-full bg-[linear-gradient(180deg,#e9ece9_0%,#a9b0ab_55%,#7d857f_100%)] shadow-[0_6px_14px_-6px_rgb(12_19_17/0.45)]" />
+          <div className="h-[5px] rounded-full bg-[linear-gradient(180deg,#eaeae8_0%,#adacaa_55%,#807f7c_100%)] shadow-[0_6px_14px_-6px_rgb(17_17_17/0.45)]" />
           <div className="absolute -top-[18px] left-0 h-[40px] w-[3px] bg-ink/70" />
           <div className="absolute -top-[18px] right-0 h-[40px] w-[3px] bg-ink/70" />
         </div>
@@ -243,7 +243,7 @@ function HangingPiece({ product, view }: { product: Product; view: "front" | "ba
             animate={{ rotateY: 0, opacity: 1 }}
             exit={reduce ? { opacity: 0 } : { rotateY: 90, opacity: 0.4 }}
             transition={{ duration: 0.32, ease: "easeInOut" }}
-            className="relative aspect-[4/5] drop-shadow-[0_24px_22px_rgb(12_19_17/0.22)]"
+            className="relative aspect-[4/5] drop-shadow-[0_24px_22px_rgb(17_17_17/0.22)]"
           >
             <Image src={img.src} alt={img.alt} fill draggable={false} sizes="(min-width: 1024px) 360px, 45vw" className="select-none object-contain" />
           </motion.div>
