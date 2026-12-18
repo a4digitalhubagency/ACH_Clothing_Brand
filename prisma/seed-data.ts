@@ -18,7 +18,7 @@ export const products: Product[] = [
     description:
       "A harness-cut utility vest with adjustable shoulder straps, a front buckle strap and four bellows cargo pockets. Cut from the Cactus print with a solid black body panel.",
     colour: { name: "Cactus", swatch: "#6ad65c" },
-    price: { USD: 18000, NGN: 25000000 },
+    price: { CAD: 25000, USD: 18000, NGN: 25000000 },
     images: [
       { src: "/images/products/vest-front.png", alt: "Cactus Utility Vest, front view flat", view: "Front" },
       { src: "/images/products/vest-back.png", alt: "Cactus Utility Vest, back view flat", view: "Back" },
@@ -56,7 +56,7 @@ export const products: Product[] = [
     description:
       "A tapered field trouser with a flat waistband, slant pockets and a turn-up hem. Cut from the same Cactus print as the vest, so the two read as one set.",
     colour: { name: "Cactus", swatch: "#6ad65c" },
-    price: { USD: 16000, NGN: 22000000 },
+    price: { CAD: 22500, USD: 16000, NGN: 22000000 },
     images: [
       { src: "/images/products/trouser-front.png", alt: "Cactus Field Trouser, front view flat", view: "Front" },
       { src: "/images/products/trouser-back.png", alt: "Cactus Field Trouser, back view flat", view: "Back" },
@@ -126,8 +126,8 @@ products.push(
       tagline: d.tagline,
       description: d.description,
       colour: d.colour,
-      // NGN at a flat 1,400 per USD, rounded: sample values like the rest.
-      price: { USD: d.usd, NGN: Math.round((d.usd * 1400) / 100000) * 100000 },
+      // CAD at 1.4 and NGN at 1,400 per USD, rounded: sample values like the rest.
+      price: { CAD: Math.round((d.usd * 1.4) / 500) * 500, USD: d.usd, NGN: Math.round((d.usd * 1400) / 100000) * 100000 },
       images: (["front", "back"] as const).map((view) => ({
         src: `/images/products/placeholder/${d.slug}-${view}.png`,
         alt: `${d.name}, ${view} view flat`,

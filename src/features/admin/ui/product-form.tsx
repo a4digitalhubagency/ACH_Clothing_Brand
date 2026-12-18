@@ -56,6 +56,7 @@ export function ProductForm({ product, categories }: { product: EditableProduct 
   const [categoryId, setCategoryId] = useState(product?.categoryId ?? categories[0]?.id ?? "");
   const [colourName, setColourName] = useState(product?.colourName ?? "");
   const [colourSwatch, setColourSwatch] = useState(product?.colourSwatch ?? "#1c1e1f");
+  const [cad, setCad] = useState(product ? String(product.cad) : "");
   const [usd, setUsd] = useState(product ? String(product.usd) : "");
   const [ngn, setNgn] = useState(product ? String(product.ngn) : "");
   const [tagline, setTagline] = useState(product?.tagline ?? "");
@@ -100,6 +101,7 @@ export function ProductForm({ product, categories }: { product: EditableProduct 
       colourName,
       colourSwatch,
       hanger,
+      cad: Number(cad.replace(/[^\d.]/g, "")) || 0,
       usd: Number(usd.replace(/[^\d.]/g, "")) || 0,
       ngn: Number(ngn.replace(/[^\d.]/g, "")) || 0,
       images: photos.filter((p) => p.url).map((p) => ({ url: p.url!, view: p.view })),
@@ -239,10 +241,11 @@ export function ProductForm({ product, categories }: { product: EditableProduct 
         <TextArea id="description" label="Description" value={description} onChange={(e) => setDescription(e.target.value)} error={err("description")} />
       </Section>
 
-      <Section title="Price" hint="Both are charged exactly as you set them. The site doesn't convert.">
-        <div className="grid grid-cols-2 gap-3">
-          <Field id="ngn" label="Naira (₦)" inputMode="decimal" value={ngn} onChange={(e) => setNgn(e.target.value)} error={err("ngn")} placeholder="84000" />
+      <Section title="Price" hint="Each is charged exactly as you set it. The site doesn't convert.">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Field id="cad" label="Canadian dollars (CA$)" inputMode="decimal" value={cad} onChange={(e) => setCad(e.target.value)} error={err("cad")} placeholder="85" />
           <Field id="usd" label="US dollars ($)" inputMode="decimal" value={usd} onChange={(e) => setUsd(e.target.value)} error={err("usd")} placeholder="60" />
+          <Field id="ngn" label="Naira (₦)" inputMode="decimal" value={ngn} onChange={(e) => setNgn(e.target.value)} error={err("ngn")} placeholder="84000" />
         </div>
       </Section>
 

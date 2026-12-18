@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db } from "@/lib/db";
+import type { Currency } from "@/lib/money";
 
 export type EditableProduct = {
   id: string;
@@ -13,6 +14,7 @@ export type EditableProduct = {
   colourName: string;
   colourSwatch: string;
   hanger: "SHOULDER" | "CLIP";
+  cad: number;
   usd: number;
   ngn: number;
   images: Array<{ url: string; view: string }>;
@@ -36,7 +38,7 @@ export async function getEditableProduct(id: string): Promise<EditableProduct | 
     },
   });
   if (!p) return null;
-  const price = (c: "USD" | "NGN") => (p.prices.find((x) => x.currency === c)?.amount ?? 0) / 100;
+  const price = (c: Currency) => (p.prices.find((x) => x.currency === c)?.amount ?? 0) / 100;
   return {
     id: p.id,
     slug: p.slug,
@@ -48,6 +50,7 @@ export async function getEditableProduct(id: string): Promise<EditableProduct | 
     colourName: p.colourName,
     colourSwatch: p.colourSwatch,
     hanger: p.hanger,
+    cad: price("CAD"),
     usd: price("USD"),
     ngn: price("NGN"),
     images: p.images.map((i) => ({ url: i.url, view: i.view })),

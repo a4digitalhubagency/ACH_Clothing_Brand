@@ -70,6 +70,7 @@ const Input = z.object({
   colourName: text(40).min(1, "Name the colour."),
   colourSwatch: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Pick a colour."),
   hanger: z.enum(["SHOULDER", "CLIP"]),
+  cad: money,
   usd: money,
   ngn: money,
   images: z
@@ -137,7 +138,7 @@ export async function saveProduct(raw: ProductInput): Promise<SaveResult> {
       productId = row.id;
     }
 
-    for (const [currency, amount] of [["USD", p.usd], ["NGN", p.ngn]] as const) {
+    for (const [currency, amount] of [["CAD", p.cad], ["USD", p.usd], ["NGN", p.ngn]] as const) {
       const minor = Math.round(amount * 100);
       await tx.productPrice.upsert({
         where: { productId_currency: { productId, currency } },

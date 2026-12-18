@@ -122,9 +122,10 @@
 }
 
 /* Prices render in every currency; <html data-currency> (set before first
-   paint) decides which one shows. USD unless NGN is chosen. */
-html[data-currency="NGN"] [data-only="USD"],
-html:not([data-currency="NGN"]) [data-only="NGN"] {
+   paint) decides which one shows. USD unless CAD or NGN is chosen. */
+html[data-currency="CAD"] [data-only]:not([data-only="CAD"]),
+html[data-currency="NGN"] [data-only]:not([data-only="NGN"]),
+html:not([data-currency="CAD"]):not([data-currency="NGN"]) [data-only]:not([data-only="USD"]) {
   display: none !important;
 }
 

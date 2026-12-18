@@ -4,16 +4,19 @@ import { useCurrency } from "@/features/currency/currency-context";
 import { cn } from "@/lib/cn";
 import { CURRENCIES } from "@/lib/money";
 
-const SYMBOL = { USD: "$", NGN: "₦" } as const;
+const SYMBOL = { CAD: "$", USD: "$", NGN: "₦" } as const;
 
-// USD is on unless the page says NGN; NGN is on only when it does.
+// On when <html data-currency> names it (the boot script always sets it), so
+// the right one is lit on first paint. Literal strings: Tailwind reads them.
 const STYLE = {
   dark: {
-    USD: "bg-ink text-sand [html[data-currency=NGN]_&]:bg-transparent [html[data-currency=NGN]_&]:text-stone [html[data-currency=NGN]_&]:hover:text-ink",
+    CAD: "text-stone hover:text-ink [html[data-currency=CAD]_&]:bg-ink [html[data-currency=CAD]_&]:text-sand",
+    USD: "text-stone hover:text-ink [html[data-currency=USD]_&]:bg-ink [html[data-currency=USD]_&]:text-sand",
     NGN: "text-stone hover:text-ink [html[data-currency=NGN]_&]:bg-ink [html[data-currency=NGN]_&]:text-sand",
   },
   light: {
-    USD: "bg-sand text-ink [html[data-currency=NGN]_&]:bg-transparent [html[data-currency=NGN]_&]:text-mist [html[data-currency=NGN]_&]:hover:text-sand",
+    CAD: "text-mist hover:text-sand [html[data-currency=CAD]_&]:bg-sand [html[data-currency=CAD]_&]:text-ink",
+    USD: "text-mist hover:text-sand [html[data-currency=USD]_&]:bg-sand [html[data-currency=USD]_&]:text-ink",
     NGN: "text-mist hover:text-sand [html[data-currency=NGN]_&]:bg-sand [html[data-currency=NGN]_&]:text-ink",
   },
 } as const;

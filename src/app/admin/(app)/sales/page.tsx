@@ -6,12 +6,11 @@ import { requireAdmin } from "@/features/admin/auth";
 import { getSales } from "@/features/admin/sales";
 import { RowSkeleton, Thumbs } from "@/features/admin/ui/bits";
 import { Reveal } from "@/features/admin/ui/reveal-list";
-import { formatMoney, type Currency } from "@/lib/money";
+import { CURRENCIES, formatMoney, type Currency } from "@/lib/money";
 
 export const metadata: Metadata = { title: "Sales" };
 
 const MONTH = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-const CURRENCIES: Currency[] = ["NGN", "USD"];
 
 export default function SalesPage() {
   return (

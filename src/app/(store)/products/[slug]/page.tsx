@@ -12,6 +12,7 @@ import { getCatalog, getCategories, getProductBySlug } from "@/features/catalog/
 import type { Product } from "@/features/catalog/types";
 import { getDestinations } from "@/features/checkout/shipping";
 import { env } from "@/lib/env";
+import { CURRENCIES } from "@/lib/money";
 
 export async function generateStaticParams() {
   return (await getCatalog()).map((p) => ({ slug: p.slug }));
@@ -122,7 +123,7 @@ function ProductJsonLd({ product, category }: { product: Product; category?: str
     color: product.colour.name,
     category,
     brand: { "@type": "Brand", name: "Upscale" },
-    offers: (["USD", "NGN"] as const).map((currency) => ({
+    offers: CURRENCIES.map((currency) => ({
       "@type": "Offer",
       url,
       priceCurrency: currency,

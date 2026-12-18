@@ -4,6 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { CURRENCIES } from "@/lib/money";
 
 import type { Category, Product } from "./types";
 
@@ -32,7 +33,7 @@ type ProductRow = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
 
 /** DB row to the storefront view model. Components only ever see Product. */
 function toProduct(row: ProductRow, now: number): Product {
-  const price = { USD: 0, NGN: 0 };
+  const price = { CAD: 0, USD: 0, NGN: 0 };
   for (const p of row.prices) price[p.currency] = p.amount;
   return {
     slug: row.slug,
@@ -65,7 +66,7 @@ export async function getCatalog(): Promise<Product[]> {
     orderBy: [{ popularity: "desc" }, { createdAt: "asc" }],
   });
   const now = Date.now();
-  return rows.filter((r) => r.prices.length === 2 && r.images.length > 0 && r.variants.length > 0).map((r) => toProduct(r, now));
+  return rows.filter((r) => r.prices.length === CURRENCIES.length && r.images.length > 0 && r.variants.length > 0).map((r) => toProduct(r, now));
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | undefined> {

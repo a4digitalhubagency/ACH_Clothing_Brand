@@ -16,6 +16,7 @@ type Colour = { name: string; swatch: string };
 
 // Price ceilings shown per currency (major units).
 const PRICE_BANDS = {
+  CAD: [200, 300, 400],
   USD: [150, 200, 300],
   NGN: [200000, 300000, 450000],
 } as const;
