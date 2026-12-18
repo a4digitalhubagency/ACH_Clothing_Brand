@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { NewsletterForm } from "@/features/newsletter/newsletter-form";
+import { SHIPS_FROM, SHIPS_TO } from "@/lib/market";
 
 const COLUMNS = [
   {
@@ -60,7 +61,9 @@ export function SiteFooter() {
 
       <div className="container-page flex flex-wrap items-center justify-between gap-4 border-t border-sand/10 py-6 text-[12px] text-mist">
         <span>© Upscale</span>
-        <span>Ships to Nigeria, the US, Canada and Europe · Secure checkout</span>
+        <span>
+          Ships from {SHIPS_FROM} to {SHIPS_TO} · Secure checkout
+        </span>
       </div>
 
       <p

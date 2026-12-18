@@ -6,7 +6,7 @@ import type { Currency } from "@/lib/money";
 
 import { SOLD } from "./customers";
 
-// Plain totals from the orders table, in Lagos time. Callers have passed
+// Plain totals from the orders table, in Toronto time. Callers have passed
 // requireAdmin().
 
 export type MonthRow = { month: string; currency: Currency; total: number; orders: number };
@@ -15,9 +15,9 @@ export async function getSales() {
   const sold = Prisma.join(SOLD.map((s) => Prisma.sql`${s}::"OrderStatus"`));
   const [months, top] = await Promise.all([
     db.$queryRaw<Array<{ month: Date; currency: Currency; total: bigint; orders: bigint }>>`
-      SELECT date_trunc('month', "paidAt" AT TIME ZONE 'Africa/Lagos') AS month, currency, SUM(total) AS total, COUNT(*) AS orders
+      SELECT date_trunc('month', "paidAt" AT TIME ZONE 'America/Toronto') AS month, currency, SUM(total) AS total, COUNT(*) AS orders
       FROM "Order"
-      WHERE status IN (${sold}) AND "paidAt" >= (now() AT TIME ZONE 'Africa/Lagos') - interval '12 months'
+      WHERE status IN (${sold}) AND "paidAt" >= (now() AT TIME ZONE 'America/Toronto') - interval '12 months'
       GROUP BY 1, 2
       ORDER BY 1 DESC`,
     db.$queryRaw<Array<{ name: string; quantity: bigint; image: string | null }>>`

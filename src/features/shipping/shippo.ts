@@ -108,8 +108,10 @@ export async function getRates(order: ShipTo, parcel: Parcel): Promise<Rate[]> {
             non_delivery_option: "RETURN",
             certify: true,
             certify_signer: origin.name,
-            // Canada Post requires duties prepaid into the US.
-            incoterm: order.shipCountryCode === "US" ? "DDP" : "DDU",
+            // The customer pays any duties on delivery (the client's call).
+            // Canada Post only takes US parcels duties-prepaid, so for the US
+            // the rates offered will be UPS and the other couriers.
+            incoterm: "DDU",
             items: order.lines.map((l) => ({
               description: l.name.slice(0, 45),
               quantity: l.quantity,

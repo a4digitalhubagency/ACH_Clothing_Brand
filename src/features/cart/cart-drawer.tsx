@@ -12,6 +12,7 @@ import { useCurrency } from "@/features/currency/currency-context";
 
 import { MAX_QTY, useCart, type CartLine } from "./cart-context";
 import { EASE } from "@/lib/motion";
+import { SHIPS_FROM, SHIPS_TO } from "@/lib/market";
 
 export function CartDrawer() {
   const cart = useCart();
@@ -207,7 +208,7 @@ export function CartDrawer() {
                     Checkout <ArrowRight />
                   </ButtonLink>
                   <p className="mt-3 flex items-center justify-center gap-2 text-[12px] text-stone">
-                    <TruckIcon className="size-4" /> Ships to Nigeria, the US, Canada and Europe
+                    <TruckIcon className="size-4" /> Ships from {SHIPS_FROM} to {SHIPS_TO}
                   </p>
                 </div>
               </>

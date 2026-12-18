@@ -13,12 +13,13 @@ import { cn } from "@/lib/cn";
 
 import type { Destination } from "@/features/checkout/shipping";
 import { arrivalWindow } from "@/lib/delivery";
-import { readGeo } from "@/lib/geo";
+import { countryForCurrency, readGeo } from "@/lib/geo";
 import { formatMoney } from "@/lib/money";
 import { useIsClient } from "@/lib/use-stored";
 
 import { DURATION, EASE } from "@/lib/motion";
 import type { Product } from "../types";
+import { SHIPS_TO } from "@/lib/market";
 
 type AddState = "idle" | "added";
 
@@ -71,6 +72,7 @@ export function ProductPurchase({ product, destinations }: { product: Product; d
         <p className="mt-5 flex items-baseline gap-3">
           <Price price={product.price} className="font-mono text-[20px]" />
           <span className="text-[12px] text-stone">
+            <OnlyIn currency="CAD">Charged in Canadian dollars.</OnlyIn>
             <OnlyIn currency="USD">Charged in USD. Your bank may convert.</OnlyIn>
             <OnlyIn currency="NGN">Charged in naira.</OnlyIn>
           </span>
@@ -227,7 +229,7 @@ type InfoKey = keyof typeof INFO;
 function DeliveryLine({ destinations }: { destinations: Destination[] }) {
   const isClient = useIsClient();
   const { currency } = useCurrency();
-  const reach = "Nigeria, the US, Canada and Europe";
+  const reach = SHIPS_TO;
 
   let eyebrow = "Delivery";
   let headline: React.ReactNode = <span className="text-stone">Ships to {reach}</span>;
@@ -235,7 +237,7 @@ function DeliveryLine({ destinations }: { destinations: Destination[] }) {
 
   if (isClient) {
     const geo = readGeo();
-    const dest = destinations.find((d) => d.code === (geo ?? (currency === "NGN" ? "NG" : "US")));
+    const dest = destinations.find((d) => d.code === (geo ?? countryForCurrency(currency)));
     const option = dest?.options.find((o) => o.currency === currency);
     if (geo && !dest) {
       const name = new Intl.DisplayNames(["en"], { type: "region" }).of(geo) ?? geo;

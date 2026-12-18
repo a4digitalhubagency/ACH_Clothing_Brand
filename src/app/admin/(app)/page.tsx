@@ -6,7 +6,8 @@ import { requireAdmin } from "@/features/admin/auth";
 import { getToday } from "@/features/admin/orders";
 import { OrderRow, RowSkeleton } from "@/features/admin/ui/bits";
 import { Reveal } from "@/features/admin/ui/reveal-list";
-import { formatMoney } from "@/lib/money";
+import { cn } from "@/lib/cn";
+import { CURRENCIES, formatMoney } from "@/lib/money";
 
 export const metadata: Metadata = { title: "Today" };
 
@@ -18,8 +19,8 @@ export default function TodayPage() {
   );
 }
 
-const HOUR = new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: "Africa/Lagos" });
-const DATE = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Lagos" });
+const HOUR = new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: "America/Toronto" });
+const DATE = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Toronto" });
 
 async function Today() {
   await requireAdmin();
@@ -39,18 +40,28 @@ async function Today() {
         </p>
       </header>
 
-      <section aria-label="Sales today" className="grid grid-cols-2 border-y border-ink/10">
-        {(["NGN", "USD"] as const).map((c, i) => {
+      {/* One row per currency on a phone (naira totals run long), side by side from sm. */}
+      <section aria-label="Sales today" className="grid border-y border-ink/10 sm:grid-cols-3">
+        {CURRENCIES.map((c, i) => {
           const s = sales.find((x) => x.currency === c);
           return (
-            <div key={c} className={i ? "border-l border-ink/10 py-5 pl-5" : "py-5 pr-5"}>
-              <p className="eyebrow text-[10px] text-stone">Sold today · {c}</p>
-              <p className="mt-2 font-mono text-[22px] font-medium tracking-tight">{formatMoney(s?.total ?? 0, c)}</p>
-              <p className="mt-1 text-[12px] text-stone">{s ? `${s.count} ${s.count === 1 ? "order" : "orders"}` : "No orders yet"}</p>
+            <div
+              key={c}
+              className={cn(
+                "flex items-baseline justify-between gap-4 border-ink/10 py-4 sm:flex-col sm:items-start sm:justify-start sm:gap-0 sm:py-5",
+                i > 0 && "border-t sm:border-l sm:border-t-0 sm:pl-5",
+                i < CURRENCIES.length - 1 && "sm:pr-5",
+              )}
+            >
+              <div className="sm:contents">
+                <p className="eyebrow text-[10px] text-stone">Sold today · {c}</p>
+                <p className="mt-1 text-[12px] text-stone sm:order-last">{s ? `${s.count} ${s.count === 1 ? "order" : "orders"}` : "No orders yet"}</p>
+              </div>
+              <p className="font-mono text-[20px] font-medium tracking-tight sm:mt-2 sm:text-[22px]">{formatMoney(s?.total ?? 0, c)}</p>
             </div>
           );
         })}
-        <Link href="/admin/sales" className="col-span-2 flex min-h-11 items-center justify-between border-t border-ink/10 text-[13px] font-medium">
+        <Link href="/admin/sales" className="flex min-h-11 items-center justify-between border-t border-ink/10 text-[13px] font-medium sm:col-span-3">
           Sales report <span aria-hidden>→</span>
         </Link>
       </section>

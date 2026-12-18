@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { SHIPS_FROM, SHIPS_TO } from "@/lib/market";
 
 const SERVICES = [
-  { title: "Shipping", body: "Delivered to Nigeria, the US, Canada and Europe.", link: { href: "/shipping", label: "Delivery & returns" } },
-  { title: "Secure checkout", body: "Pay in naira or dollars. Card details never touch our servers.", link: { href: "/faq", label: "Payment FAQ" } },
+  { title: "Shipping", body: `From ${SHIPS_FROM} to ${SHIPS_TO}.`, link: { href: "/shipping", label: "Delivery & returns" } },
+  { title: "Secure checkout", body: "Pay in Canadian dollars, US dollars or naira. Card details never touch our servers.", link: { href: "/faq", label: "Payment FAQ" } },
   { title: "Sizing", body: "Not sure between two sizes? Tell us your measurements.", link: { href: "/contact", label: "Ask about fit" } },
   { title: "Client services", body: "Questions about an order or a piece? Write to us.", link: { href: "/contact", label: "Contact us" } },
 ];

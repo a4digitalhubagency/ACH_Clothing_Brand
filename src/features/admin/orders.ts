@@ -12,11 +12,16 @@ export const TO_SHIP: OrderStatus[] = ["PAID", "PROCESSING"];
 const regions = new Intl.DisplayNames(["en"], { type: "region" });
 export const countryName = (code: string) => regions.of(code) ?? code;
 
-/** Midnight in Lagos, where the store is run (UTC+1, no daylight saving). */
+/** Midnight in Toronto, where the store is run. Asks the zone for its offset, so daylight saving is right. */
 function startOfStoreDay(now = new Date()) {
-  const lagos = new Date(now.getTime() + 60 * 60_000);
-  lagos.setUTCHours(0, 0, 0, 0);
-  return new Date(lagos.getTime() - 60 * 60_000);
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  // The offset at 00:00 UTC that day is Toronto's the evening before, which is
+  // also its offset at local midnight: the clocks change at 2am, not midnight.
+  const zone = new Intl.DateTimeFormat("en-US", { timeZone: "America/Toronto", timeZoneName: "longOffset" })
+    .formatToParts(new Date(`${day}T00:00:00Z`))
+    .find((p) => p.type === "timeZoneName")?.value;
+  const offset = zone?.replace("GMT", "") || "+00:00";
+  return new Date(`${day}T00:00:00${offset}`);
 }
 
 const cardSelect = {

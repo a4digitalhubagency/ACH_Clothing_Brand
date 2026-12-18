@@ -28,10 +28,10 @@ export function StatusPill({ status, className }: { status: OrderStatus; classNa
   );
 }
 
-const TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" });
-const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" });
+const TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "America/Toronto" });
+const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "America/Toronto" });
 
-/** "just now", "12 min ago", "3 h ago", "yesterday", "12 Dec". Store time (Lagos). */
+/** "just now", "12 min ago", "3 h ago", "yesterday", "12 Dec". Store time (Toronto). */
 export function ago(d: Date, now: number) {
   const min = Math.round((now - d.getTime()) / 60_000);
   if (min < 1) return "just now";

@@ -1,0 +1,6 @@
+// Where Upscale ships, in the words the storefront uses. The client's own
+// markets: everything leaves Toronto for North America, Europe and Africa.
+// The exact countries are the shipping zones in the database.
+
+export const SHIPS_FROM = "Toronto";
+export const SHIPS_TO = "North America, Europe and Africa";

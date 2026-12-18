@@ -20,16 +20,18 @@ if (!url) throw new Error("Set DIRECT_URL (or DATABASE_URL) before seeding.");
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
 
-// SAMPLE rates in minor units, until the client confirms real ones.
+// Everything ships from Toronto. SAMPLE rates in minor units, one per
+// currency, until the client confirms real ones (Shippo shows what each
+// parcel actually costs when the label is bought).
 const ZONES = [
-  { name: "Nigeria", countries: ["NG"], rates: [{ name: "Standard", NGN: 500000, USD: 500, min: 2, max: 5 }] },
-  { name: "United States", countries: ["US"], rates: [{ name: "Standard", NGN: 4200000, USD: 3000, min: 5, max: 10 }] },
-  { name: "Canada", countries: ["CA"], rates: [{ name: "Standard", NGN: 4900000, USD: 3500, min: 6, max: 12 }] },
+  { name: "Canada", countries: ["CA"], rates: [{ name: "Standard", CAD: 1500, USD: 1100, NGN: 1500000, min: 2, max: 7 }] },
+  { name: "United States", countries: ["US"], rates: [{ name: "Standard", CAD: 2500, USD: 1800, NGN: 2500000, min: 4, max: 10 }] },
   {
     name: "Europe",
     countries: ["AT", "BE", "DE", "DK", "ES", "FI", "FR", "GB", "IE", "IT", "NL", "NO", "PL", "PT", "SE", "CH"],
-    rates: [{ name: "Standard", NGN: 4900000, USD: 3500, min: 6, max: 12 }],
+    rates: [{ name: "Standard", CAD: 4000, USD: 2900, NGN: 4000000, min: 7, max: 14 }],
   },
+  { name: "Africa", countries: ["NG", "GH", "KE", "ZA"], rates: [{ name: "Standard", CAD: 5000, USD: 3600, NGN: 5000000, min: 7, max: 15 }] },
 ];
 
 async function main() {
@@ -67,7 +69,7 @@ async function main() {
       await tx.productCallout.deleteMany({ where: { productId: row.id } });
 
       await tx.productPrice.createMany({
-        data: (["USD", "NGN"] as const).map((currency) => ({ productId: row.id, currency, amount: p.price[currency] })),
+        data: (["CAD", "USD", "NGN"] as const).map((currency) => ({ productId: row.id, currency, amount: p.price[currency] })),
       });
       await tx.productImage.createMany({
         data: p.images.map((img, position) => ({ productId: row.id, url: img.src, alt: img.alt, view: img.view, position })),
@@ -90,6 +92,9 @@ async function main() {
     });
   }
 
+  // Zones no longer listed go (orders keep their own copy of the shipping
+  // they paid for, so nothing points at them).
+  await db.shippingZone.deleteMany({ where: { name: { notIn: ZONES.map((z) => z.name) } } });
   for (const z of ZONES) {
     const zone = await db.shippingZone.upsert({
       where: { name: z.name },
@@ -97,7 +102,7 @@ async function main() {
       update: { countries: z.countries },
     });
     for (const r of z.rates) {
-      for (const currency of ["USD", "NGN"] as const) {
+      for (const currency of ["CAD", "USD", "NGN"] as const) {
         const data = { amount: r[currency], minDays: r.min, maxDays: r.max, active: true };
         await db.shippingRate.upsert({
           where: { zoneId_name_currency: { zoneId: zone.id, name: r.name, currency } },
