@@ -287,6 +287,9 @@ model Order {
   subtotal      Int
   discount      Int      @default(0)
   shippingTotal Int      @default(0)
+  /// GST/HST on Canadian deliveries (0 abroad), and how it was named: "HST 13%".
+  taxTotal      Int      @default(0)
+  taxLabel      String?
   total         Int
 
   promoCodeId String?

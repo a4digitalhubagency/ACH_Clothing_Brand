@@ -61,6 +61,7 @@ function toViewModel(o: ViewerOrder): OrderViewModel {
     subtotal: money(o.subtotal),
     discount: o.discount > 0 ? money(o.discount) : null,
     shipping: money(o.shippingTotal),
+    tax: o.taxTotal > 0 ? { label: o.taxLabel ?? "Tax", amount: money(o.taxTotal) } : null,
     total: money(o.total),
     currency: o.currency,
     guest: o.userId === null,

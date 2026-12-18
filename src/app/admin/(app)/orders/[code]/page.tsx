@@ -120,6 +120,7 @@ async function Detail({ params }: Pick<PageProps<"/admin/orders/[code]">, "param
             <Row label="Subtotal" value={money(order.subtotal)} />
             {order.discount > 0 && <Row label={`Discount${order.promoCode ? ` · ${order.promoCode.code}` : ""}`} value={`−${money(order.discount)}`} />}
             <Row label={`Shipping${order.shippingMethod ? ` · ${order.shippingMethod}` : ""}`} value={money(order.shippingTotal)} />
+            {order.taxTotal > 0 && <Row label={order.taxLabel ?? "Tax"} value={money(order.taxTotal)} />}
             <div className="mt-2 flex items-baseline justify-between border-t border-ink/10 pt-3">
               <dt className="font-medium">Total</dt>
               <dd className="font-mono text-[17px] font-medium">{money(order.total)}</dd>

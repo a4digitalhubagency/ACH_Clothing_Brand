@@ -34,6 +34,8 @@ export type OrderViewModel = {
   subtotal: string;
   discount: string | null;
   shipping: string;
+  /** GST/HST, when the order was delivered in Canada. */
+  tax: { label: string; amount: string } | null;
   total: string;
   currency: string;
   /** Placed as a guest: offer an account so it's easy to find later. */
@@ -323,6 +325,12 @@ function Items({ order }: { order: OrderViewModel }) {
           <dt>Shipping</dt>
           <dd className="font-mono">{order.shipping}</dd>
         </div>
+        {order.tax && (
+          <div className="flex justify-between text-mist">
+            <dt>{order.tax.label}</dt>
+            <dd className="font-mono">{order.tax.amount}</dd>
+          </div>
+        )}
         <div className="flex items-baseline justify-between border-t border-sand/10 pt-3 text-[16px] font-medium">
           <dt>{order.status === "PENDING_PAYMENT" || order.status === "CANCELLED" ? "Total" : "Total paid"}</dt>
           <dd className="font-mono">

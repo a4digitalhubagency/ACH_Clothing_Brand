@@ -36,7 +36,7 @@ function layout({ preheader, title, body, cta }: { preheader: string; title: str
 <tr><td style="font:400 40px/1.05 ${SERIF};padding-bottom:20px">${esc(title)}</td></tr>
 <tr><td style="font:400 15px/1.6 ${SANS};color:${INK}">${body}</td></tr>
 ${button}
-<tr><td style="border-top:1px solid rgba(12,19,17,.12);padding-top:20px;font:400 12px/1.6 ${SANS};color:${STONE}">Upscale<br>Reply to this email and a person answers.</td></tr>
+<tr><td style="border-top:1px solid rgba(17,17,17,.12);padding-top:20px;font:400 12px/1.6 ${SANS};color:${STONE}">Upscale<br>Reply to this email and a person answers.</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -55,6 +55,8 @@ export type OrderForEmail = {
   subtotal: number;
   discount: number;
   shippingTotal: number;
+  taxTotal: number;
+  taxLabel: string | null;
   total: number;
   address: string;
   shippingMethod: string | null;
@@ -72,9 +74,9 @@ function receipt(o: OrderForEmail) {
     .join("");
   const line = (label: string, value: string, strong = false) =>
     `<tr><td style="padding:4px 0;font:${strong ? 500 : 400} ${strong ? 16 : 14}px ${SANS};color:${strong ? INK : STONE}">${label}</td><td align="right" style="padding:4px 0;font:${strong ? 500 : 400} ${strong ? 16 : 13}px ${MONO}">${value}</td></tr>`;
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid rgba(12,19,17,.12);margin:8px 0 24px">${rows}</table>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid rgba(12,19,17,.12);padding-top:12px;margin-bottom:28px">
-${line("Subtotal", m(o.subtotal))}${o.discount ? line("Discount", `&minus;${m(o.discount)}`) : ""}${line("Shipping", m(o.shippingTotal))}${line("Total paid", `${o.currency} ${m(o.total)}`, true)}
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid rgba(17,17,17,.12);margin:8px 0 24px">${rows}</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid rgba(17,17,17,.12);padding-top:12px;margin-bottom:28px">
+${line("Subtotal", m(o.subtotal))}${o.discount ? line("Discount", `&minus;${m(o.discount)}`) : ""}${line("Shipping", m(o.shippingTotal))}${o.taxTotal ? line(esc(o.taxLabel ?? "Tax"), m(o.taxTotal)) : ""}${line("Total paid", `${o.currency} ${m(o.total)}`, true)}
 </table>
 <p style="margin:0 0 4px;font:500 11px ${MONO};letter-spacing:.2em;text-transform:uppercase;color:${STONE}">Delivering to</p>
 <p style="margin:0 0 28px">${esc(o.address)}<br><span style="color:${STONE}">${esc(o.shippingMethod ?? "Standard")}</span></p>`;
@@ -88,6 +90,7 @@ function receiptText(o: OrderForEmail) {
     `Subtotal ${m(o.subtotal)}`,
     ...(o.discount ? [`Discount -${m(o.discount)}`] : []),
     `Shipping ${m(o.shippingTotal)}`,
+    ...(o.taxTotal ? [`${o.taxLabel ?? "Tax"} ${m(o.taxTotal)}`] : []),
     `Total paid ${o.currency} ${m(o.total)}`,
     "",
     `Delivering to: ${o.address}`,

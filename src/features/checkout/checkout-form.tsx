@@ -16,14 +16,15 @@ import { PromoField } from "@/features/cart/cart-drawer";
 import { useCurrency } from "@/features/currency/currency-context";
 import { cn } from "@/lib/cn";
 import { arrivalWindow } from "@/lib/delivery";
-import { currencyForCountry, readGeo } from "@/lib/geo";
-import { CURRENCIES } from "@/lib/money";
+import { countryForCurrency, currencyForCountry, readGeo } from "@/lib/geo";
+import type { Currency } from "@/lib/money";
 import { useIsClient, useStored, writeStored } from "@/lib/use-stored";
 
 import { placeOrder, type Shortage } from "./actions";
 import type { Destination } from "./shipping";
 import { EASE } from "@/lib/motion";
 import { usePaymentHandoff } from "@/features/payments/handoff";
+import { findProvince, PROVINCES, salesTax } from "@/lib/tax";
 
 // One page, four short sections, nothing asked twice. Guests are first-class:
 // no account, no password. What costs money is visible before the button, and
@@ -170,13 +171,13 @@ function Checkout({
   const wide = useWide();
 
   const [country, setCountry] = useState(() => {
-    const fallback = currency === "NGN" ? "NG" : "US";
+    const fallback = countryForCurrency(currency);
     const geo = readGeo();
     const want = saved?.country ?? (geo && destinations.some((d) => d.code === geo) ? geo : fallback);
     return destinations.some((d) => d.code === want) ? want : (destinations[0]?.code ?? fallback);
   });
   // Checkout prices in the delivery country's currency, as the leading stores
-  // do: Nigeria pays in naira, everywhere else in dollars. Aligned once on
+  // do: Canada in CAD, Nigeria in naira, everywhere else in US dollars. Aligned once on
   // arrival and on every country change; "Pay in …" below overrides it.
   function chooseCountry(code: string) {
     setCountry(code);
@@ -205,7 +206,9 @@ function Checkout({
   const showLine2 = line2Asked || !!addr.address2;
 
   const shipping = rate?.amount ?? 0;
-  const total = cart.total + shipping;
+  // GST/HST for Canadian deliveries, worked out the same way placeOrder does.
+  const tax = salesTax(country, addr.region, cart.total + shipping);
+  const total = cart.total + shipping + (tax?.amount ?? 0);
 
   function onBlur(e: React.FocusEvent<HTMLFormElement>) {
     const el = e.target as unknown as HTMLInputElement;
@@ -385,7 +388,32 @@ function Checkout({
       )}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <Field id="city" label="City" autoComplete="address-level2" value={addr.city} onChange={setField("city")} error={errors.city} />
-        <Field id="region" label={regionLabel(country)} autoComplete="address-level1" value={addr.region} onChange={setField("region")} error={errors.region} />
+        {country === "CA" ? (
+          // Canada is taxed by province, so it's picked, not typed.
+          <Select
+            id="region"
+            label="Province"
+            autoComplete="address-level1"
+            value={findProvince(addr.region)?.code ?? ""}
+            onChange={(e) => {
+              const value = e.target.value;
+              setAddr((a) => ({ ...a, region: value }));
+              setErrors((prev) => withError(prev, "region", undefined));
+            }}
+            error={errors.region}
+          >
+            <option value="" disabled>
+              Choose…
+            </option>
+            {PROVINCES.map((p) => (
+              <option key={p.code} value={p.code}>
+                {p.name}
+              </option>
+            ))}
+          </Select>
+        ) : (
+          <Field id="region" label={regionLabel(country)} autoComplete="address-level1" value={addr.region} onChange={setField("region")} error={errors.region} />
+        )}
         <Field id="postal" label={postalLabel(country)} autoComplete="postal-code" value={addr.postal} onChange={setField("postal")} className="col-span-2 sm:col-span-1" />
       </div>
       <Field id="phone" label="Phone" type="tel" autoComplete="tel" inputMode="tel" value={addr.phone} onChange={setField("phone")} error={errors.phone} hint="Only for the courier, on delivery day." />
@@ -427,6 +455,7 @@ function Checkout({
         <Row label="Subtotal" value={format(cart.subtotal)} />
         {cart.promo && <Row label={`Discount · ${cart.promo.code}`} value={`−${format(cart.discount)}`} accent />}
         <Row label={rate ? `Shipping · ${rate.name}` : "Shipping"} value={rate ? format(shipping) : "—"} />
+        {tax !== null && <Row label={tax ? tax.label : "GST/HST"} value={tax ? format(tax.amount) : "From your province"} />}
         <div className="flex items-baseline justify-between border-t border-ink/10 pt-4">
           <dt className="text-[15px] font-medium">Total</dt>
           <dd className="flex items-baseline gap-2">
@@ -646,7 +675,8 @@ function Checkout({
             {pending ? <Spinner /> : <ArrowRight />}
             {pending && !reduce && <span className="absolute inset-y-0 -left-1/3 w-1/3 animate-sheen bg-gradient-to-r from-transparent via-white/15 to-transparent" />}
           </Button>
-          {CURRENCIES.filter((c) => c !== currency).map((c) => (
+          {/* The one alternative that makes sense here: US dollars, or back to the local currency. */}
+          {[...new Set([currencyForCountry(country), "USD" as const])].filter((c) => c !== currency).map((c) => (
             <button
               key={c}
               type="button"
@@ -656,7 +686,7 @@ function Checkout({
               }}
               className="mx-auto min-h-11 text-[13px] text-stone underline decoration-ink/20 underline-offset-4 hover:text-ink"
             >
-              Pay in {c === "NGN" ? "naira (NGN)" : "US dollars (USD)"} instead
+              Pay in {CURRENCY_NAME[c]} instead
             </button>
           ))}
           <p className="text-center text-[12px] text-stone">
@@ -689,6 +719,8 @@ function withError(errors: Record<string, string>, name: string, msg: string | u
   else delete next[name];
   return next;
 }
+
+const CURRENCY_NAME: Record<Currency, string> = { CAD: "Canadian dollars (CAD)", USD: "US dollars (USD)", NGN: "naira (NGN)" };
 
 const arrival = (minDays: number, maxDays: number) => `Est. ${arrivalWindow(minDays, maxDays)}`;
 

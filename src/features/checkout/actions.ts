@@ -14,6 +14,7 @@ import { clientIpHash } from "@/lib/client-ip";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { CURRENCIES } from "@/lib/money";
+import { findProvince, salesTax } from "@/lib/tax";
 
 // Checkout trusts the bag for one thing only: which SKUs, how many. Prices,
 // stock, shipping and the discount are all read again here, inside one
@@ -73,6 +74,12 @@ export async function placeOrder(raw: CheckoutInput): Promise<PlaceOrderResult> 
     return { ok: false, error: "Check the highlighted fields.", fields };
   }
   const input = parsed.data;
+  // Canadian orders are taxed by province, so it has to be one we know.
+  if (input.country === "CA") {
+    const province = findProvince(input.region);
+    if (!province) return { ok: false, error: "Check the highlighted fields.", fields: { region: "Choose your province or territory." } };
+    input.region = province.code;
+  }
 
   // Free up anything abandoned, so a size someone walked away from is sellable.
   await releaseExpiredHolds().catch((e) => console.error("[checkout] hold sweep failed", e));
@@ -215,6 +222,8 @@ async function createOrder(input: z.output<typeof Input>, wanted: Map<string, nu
       });
       const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
       const discount = Math.round((subtotal * percentOff) / 100);
+      // GST/HST on Canadian deliveries: goods after discount, plus shipping.
+      const tax = salesTax(input.country, input.region, subtotal - discount + rate.amount) ?? null;
       const expiresAt = new Date(Date.now() + HOLD_MINUTES * 60_000);
 
       return tx.order.create({
@@ -230,7 +239,9 @@ async function createOrder(input: z.output<typeof Input>, wanted: Map<string, nu
           subtotal,
           discount,
           shippingTotal: rate.amount,
-          total: subtotal - discount + rate.amount,
+          taxTotal: tax?.amount ?? 0,
+          taxLabel: tax?.label,
+          total: subtotal - discount + rate.amount + (tax?.amount ?? 0),
           promoCodeId,
           shipFirstName: input.firstName,
           shipLastName: input.lastName,

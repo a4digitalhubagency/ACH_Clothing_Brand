@@ -16,6 +16,8 @@ export function orderForEmail(o: Order & { lines: OrderLine[] }): OrderForEmail 
     subtotal: o.subtotal,
     discount: o.discount,
     shippingTotal: o.shippingTotal,
+    taxTotal: o.taxTotal,
+    taxLabel: o.taxLabel,
     total: o.total,
     address: [
       `${o.shipFirstName} ${o.shipLastName}`,
