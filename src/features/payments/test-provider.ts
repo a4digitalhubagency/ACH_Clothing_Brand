@@ -6,7 +6,7 @@ import { env } from "@/lib/env";
 
 import type { PaymentEvent, PaymentProvider } from "./types";
 
-// A stand-in for a hosted checkout, signed the way Bachs signs (HMAC-SHA256
+// A stand-in for a hosted checkout, signed the way Stripe signs (HMAC-SHA256
 // over "timestamp.body", five-minute tolerance), so the webhook path is the
 // same code the real provider will hit.
 

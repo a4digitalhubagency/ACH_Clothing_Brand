@@ -27,14 +27,17 @@ const schema = z.object({
   // Which payment provider checkout uses. Unset: "test" in development, none
   // in production (checkout says payments aren't on yet). Setting "test" on a
   // deployed preview is allowed; never on the live store.
-  PAYMENT_PROVIDER: unset(z.enum(["test", "bachs"])),
+  PAYMENT_PROVIDER: unset(z.enum(["test", "stripe"])),
   // Signs the test provider's webhooks. Defaults to a fixed dev value.
   TEST_PAYMENTS_SECRET: unset(z.string().min(16)),
 
-  // Bachs (https://docs.bachs.io). sk_sandbox_ keys go with the sandbox base URL.
-  BACHS_SECRET_KEY: unset(z.string().startsWith("sk_")),
-  BACHS_WEBHOOK_SECRET: unset(z.string().min(1)),
-  BACHS_API_BASE_URL: z.url().default("https://sandbox-api.bachs.io"),
+  // Stripe (https://docs.stripe.com). The secret key (sk_test_ while
+  // trying it, sk_live_ for real; a restricted rk_ key with Checkout
+  // Sessions write works too) and the signing secret of the webhook endpoint.
+  STRIPE_SECRET_KEY: unset(z.string().regex(/^(sk|rk)_(test|live)_/, "Expected an sk_test_, sk_live_ or rk_ key")),
+  STRIPE_WEBHOOK_SECRET: unset(z.string().startsWith("whsec_", "Expected the endpoint's whsec_ signing secret")),
+  // Only to override the API host (tests); normally left unset.
+  STRIPE_API_BASE_URL: unset(z.url()),
 
   // Shippo, for buying courier labels from the admin: the API token from
   // Settings → API (shippo_test_ while trying it, shippo_live_ for real).

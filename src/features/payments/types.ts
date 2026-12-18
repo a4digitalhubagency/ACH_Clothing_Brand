@@ -22,8 +22,11 @@ export type PaymentEvent = {
 };
 
 export interface PaymentProvider {
-  readonly id: "test" | "bachs";
+  readonly id: "test" | "stripe";
   createSession(input: SessionInput): Promise<{ ref: string; url: string }>;
-  /** Returns the event if the signature is good, otherwise null. Never trusts an unsigned body. */
-  verifyWebhook(rawBody: string, headers: Headers): PaymentEvent | null;
+  /**
+   * The event if the signature is good, otherwise null. Never trusts an
+   * unsigned body. "ignore": genuine, but not an event fulfilment acts on.
+   */
+  verifyWebhook(rawBody: string, headers: Headers): PaymentEvent | "ignore" | null;
 }

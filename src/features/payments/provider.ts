@@ -2,6 +2,7 @@ import "server-only";
 
 import { env } from "@/lib/env";
 
+import { stripeProvider } from "./stripe-provider";
 import { testProvider } from "./test-provider";
 import type { PaymentProvider } from "./types";
 
@@ -15,7 +16,10 @@ export function activeProvider(): PaymentProvider | null {
     if (env.NODE_ENV === "production" && !env.TEST_PAYMENTS_SECRET) return null;
     return testProvider;
   }
-  // "bachs": the adapter lands with the sandbox keys.
+  if (id === "stripe") {
+    // Both keys or nothing: without the webhook secret no payment could ever be confirmed.
+    return env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET ? stripeProvider : null;
+  }
   return null;
 }
 

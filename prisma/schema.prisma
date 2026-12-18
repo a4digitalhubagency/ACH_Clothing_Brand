@@ -1,7 +1,7 @@
 // Upscale data model.
 // Conventions:
 //   - Money is stored as Int in minor units (kobo / cents) alongside a currency
-//     code. Convert to Bachs' decimal strings only at the payment boundary.
+//     code, the same units Stripe takes.
 //   - Ids are cuid strings. Order codes are a separate human-facing field.
 //   - Orders snapshot what was bought (name, size, price, image). Editing or
 //     deleting a product never rewrites an order.
@@ -381,11 +381,11 @@ enum PaymentStatus {
   EXPIRED
 }
 
-/// One attempt to pay for an order through a provider (a Bachs checkout session).
+/// One attempt to pay for an order through a provider (a Stripe Checkout session).
 model Payment {
   id          String        @id @default(cuid())
   orderId     String
-  provider    String // "bachs"
+  provider    String // "stripe" (or "test" off production)
   /// The provider's id for this attempt, e.g. the checkout session id.
   providerRef String
   status      PaymentStatus @default(PENDING)
@@ -406,8 +406,8 @@ enum RefundStatus {
   FAILED
 }
 
-/// Bachs allows one refund per charge, so a payment has at most one refund
-/// (enforced by the unique paymentId).
+/// One refund per payment (enforced by the unique paymentId); refunds are
+/// issued in the Stripe dashboard.
 model Refund {
   id          String       @id @default(cuid())
   paymentId   String       @unique

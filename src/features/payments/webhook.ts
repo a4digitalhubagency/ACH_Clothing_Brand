@@ -12,6 +12,7 @@ export async function handleWebhook(providerId: string, rawBody: string, headers
 
   const event = provider.verifyWebhook(rawBody, headers);
   if (!event) return { status: 400, body: { error: "bad signature" } } as const;
+  if (event === "ignore") return { status: 200, body: { result: "ignored" }, stockMoved: false } as const;
 
   try {
     const outcome = await processPaymentEvent(provider.id, event, JSON.parse(rawBody) as Prisma.InputJsonValue);
