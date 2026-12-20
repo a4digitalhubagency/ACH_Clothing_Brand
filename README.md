@@ -2,7 +2,7 @@
 
 Online store for Upscale, a fashion label.
 
-Built with Next.js, Prisma (Supabase Postgres), Stripe payments and Resend email. Hosted on Vercel.
+Built with Next.js, Prisma (Supabase Postgres), Stripe payments (Bachs for naira) and Resend email. Hosted on Vercel.
 
 ## Getting started
 

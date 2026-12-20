@@ -39,6 +39,13 @@ const schema = z.object({
   // Only to override the API host (tests); normally left unset.
   STRIPE_API_BASE_URL: unset(z.url()),
 
+  // Bachs (https://docs.bachs.io) takes naira orders when both keys are set;
+  // everything else stays on Stripe. sk_sandbox_ keys use the sandbox.
+  BACHS_SECRET_KEY: unset(z.string().regex(/^sk_(sandbox|live)_/, "Expected an sk_sandbox_ or sk_live_ key")),
+  BACHS_WEBHOOK_SECRET: unset(z.string().min(16)),
+  // Only to override the API host (tests); normally left unset.
+  BACHS_API_BASE_URL: unset(z.url()),
+
   // Shippo, for buying courier labels from the admin: the API token from
   // Settings → API (shippo_test_ while trying it, shippo_live_ for real).
   SHIPPO_API_TOKEN: unset(z.string().regex(/^shippo_(test|live)_/, "Expected a shippo_test_ or shippo_live_ token")),

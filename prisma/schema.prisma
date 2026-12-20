@@ -385,11 +385,11 @@ enum PaymentStatus {
   EXPIRED
 }
 
-/// One attempt to pay for an order through a provider (a Stripe Checkout session).
+/// One attempt to pay for an order through a provider (a Stripe or Bachs checkout session).
 model Payment {
   id          String        @id @default(cuid())
   orderId     String
-  provider    String // "stripe" (or "test" off production)
+  provider    String // "stripe", "bachs" for naira (or "test" off production)
   /// The provider's id for this attempt, e.g. the checkout session id.
   providerRef String
   status      PaymentStatus @default(PENDING)
@@ -411,7 +411,7 @@ enum RefundStatus {
 }
 
 /// One refund per payment (enforced by the unique paymentId); refunds are
-/// issued in the Stripe dashboard.
+/// issued in the dashboard of the provider that took the payment.
 model Refund {
   id          String       @id @default(cuid())
   paymentId   String       @unique

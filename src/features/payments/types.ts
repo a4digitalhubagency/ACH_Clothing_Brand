@@ -22,7 +22,7 @@ export type PaymentEvent = {
 };
 
 export interface PaymentProvider {
-  readonly id: "test" | "stripe";
+  readonly id: "test" | "stripe" | "bachs";
   createSession(input: SessionInput): Promise<{ ref: string; url: string }>;
   /**
    * The event if the signature is good, otherwise null. Never trusts an

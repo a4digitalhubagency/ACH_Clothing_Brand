@@ -1,13 +1,15 @@
 import "server-only";
 
 import { env } from "@/lib/env";
+import type { Currency } from "@/lib/money";
 
+import { bachsProvider } from "./bachs-provider";
 import { stripeProvider } from "./stripe-provider";
 import { testProvider } from "./test-provider";
 import type { PaymentProvider } from "./types";
 
-/** The provider checkout uses now, or null when payments aren't switched on. */
-export function activeProvider(): PaymentProvider | null {
+/** The store's main provider, or null when payments aren't switched on. */
+function mainProvider(): PaymentProvider | null {
   const id = env.PAYMENT_PROVIDER ?? (env.NODE_ENV === "production" ? undefined : "test");
   if (id === "test") {
     // Never on the live store: "paying" there marks orders paid with no money taken.
@@ -23,8 +25,18 @@ export function activeProvider(): PaymentProvider | null {
   return null;
 }
 
-/** A provider by id, for webhooks; only the active one is accepted. */
+/** Bachs takes naira (Nigerian cards and bank transfer) once both its keys are in. */
+function nairaProvider(): PaymentProvider | null {
+  if (mainProvider()?.id !== "stripe") return null;
+  return env.BACHS_SECRET_KEY && env.BACHS_WEBHOOK_SECRET ? bachsProvider : null;
+}
+
+/** The provider an order in this currency pays through. */
+export function activeProvider(currency?: Currency): PaymentProvider | null {
+  return (currency === "NGN" && nairaProvider()) || mainProvider();
+}
+
+/** A provider by id, for webhooks; only ones checkout can use are accepted. */
 export function providerFor(id: string): PaymentProvider | null {
-  const p = activeProvider();
-  return p && p.id === id ? p : null;
+  return [mainProvider(), nairaProvider()].find((p) => p?.id === id) ?? null;
 }

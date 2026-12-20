@@ -9,11 +9,11 @@ export type StartResult = { ok: true; url: string } | { ok: false; error: string
 
 /** Opens a payment session for an order that's still waiting, and records the attempt. */
 export async function startPayment(orderId: string): Promise<StartResult> {
-  const provider = activeProvider();
-  if (!provider) return { ok: false, error: "Payments aren’t switched on yet. Your pieces are held; we’ll be in touch." };
-
   const order = await db.order.findUnique({ where: { id: orderId } });
   if (!order || order.status !== "PENDING_PAYMENT") return { ok: false, error: "This order isn’t waiting for payment." };
+
+  const provider = activeProvider(order.currency);
+  if (!provider) return { ok: false, error: "Payments aren’t switched on yet. Your pieces are held; we’ll be in touch." };
 
   try {
     const session = await provider.createSession({
