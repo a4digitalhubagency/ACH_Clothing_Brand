@@ -1,4 +1,4 @@
-// GST/HST on orders delivered in Canada. Upscale is registered for GST/HST
+// GST/HST on orders delivered in Canada. ACH is registered for GST/HST
 // only, so it charges the federal 5% GST, or the harmonized HST where a
 // province has one. Provincial sales taxes (PST, QST) need their own
 // registration and are not charged. Orders shipped abroad are exports: no

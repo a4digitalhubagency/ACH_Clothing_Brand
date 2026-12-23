@@ -26,7 +26,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           fallback={
             <div className="fixed inset-x-0 top-0 z-40 border-b border-ink/10 bg-sand">
               <div className="container-page flex h-[72px] items-center gap-3">
-                <span className="display text-[24px] leading-none tracking-[0.18em]">UPSCALE</span>
+                <span className="display text-[24px] leading-none tracking-[0.18em]">ACH</span>
               </div>
             </div>
           }

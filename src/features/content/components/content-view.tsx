@@ -22,7 +22,7 @@ export function ContentView({ slug }: { slug: string }) {
             <Reveal key={s.heading} delay={i * 0.06}>
               <p className="eyebrow text-stone">{String(i + 1).padStart(2, "0")}</p>
               <h2 className="display mt-3 text-[36px]">{s.heading}</h2>
-              <p className="mt-3 max-w-lg text-[16px] leading-relaxed text-ink/80">{s.body}</p>
+              <Body text={s.body} />
             </Reveal>
           ))}
         </div>
@@ -41,6 +41,29 @@ export function ContentView({ slug }: { slug: string }) {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/** A blank line starts a paragraph; a block of "- " lines is a list. */
+function Body({ text }: { text: string }) {
+  return (
+    <div className="mt-3 flex max-w-lg flex-col gap-4 text-[16px] leading-relaxed text-ink/80">
+      {text.split("\n\n").map((block, i) => {
+        const lines = block.split("\n");
+        return lines.every((l) => l.startsWith("- ")) ? (
+          <ul key={i} className="flex flex-col gap-1.5">
+            {lines.map((l) => (
+              <li key={l} className="flex gap-3">
+                <span aria-hidden="true" className="mt-[0.7em] h-px w-3 shrink-0 bg-ink/40" />
+                {l.slice(2)}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p key={i}>{block}</p>
+        );
+      })}
     </div>
   );
 }

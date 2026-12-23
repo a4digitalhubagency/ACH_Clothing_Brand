@@ -1,4 +1,4 @@
-// Upscale data model.
+// ACH data model.
 // Conventions:
 //   - Money is stored as Int in minor units (kobo / cents) alongside a currency
 //     code, the same units Stripe takes.
@@ -266,7 +266,7 @@ enum OrderStatus {
 model Order {
   /// Internal id. Customers see `code`.
   id              String      @id @default(cuid())
-  /// Human-facing, e.g. UP-7K4QX. Used in emails and the confirmation URL.
+  /// Human-facing, e.g. ACH-7K4QX. Used in emails and the confirmation URL.
   code            String      @unique
   /// SHA-256 of the secret in the buyer's cookie (and later, their email link).
   /// The code alone is guessable, so it never unlocks names or addresses.

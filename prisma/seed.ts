@@ -24,12 +24,12 @@ const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) }
 // currency, until the client confirms real ones (Shippo shows what each
 // parcel actually costs when the label is bought).
 const ZONES = [
-  { name: "Canada", countries: ["CA"], rates: [{ name: "Standard", CAD: 1500, USD: 1100, NGN: 1500000, min: 2, max: 7 }] },
-  { name: "United States", countries: ["US"], rates: [{ name: "Standard", CAD: 2500, USD: 1800, NGN: 2500000, min: 4, max: 10 }] },
+  { name: "Canada", countries: ["CA"], rates: [{ name: "Standard", CAD: 1500, USD: 1100, NGN: 1500000, min: 3, max: 7 }] },
+  { name: "United States", countries: ["US"], rates: [{ name: "Standard", CAD: 2500, USD: 1800, NGN: 2500000, min: 5, max: 10 }] },
   {
     name: "Europe",
     countries: ["AT", "BE", "DE", "DK", "ES", "FI", "FR", "GB", "IE", "IT", "NL", "NO", "PL", "PT", "SE", "CH"],
-    rates: [{ name: "Standard", CAD: 4000, USD: 2900, NGN: 4000000, min: 7, max: 14 }],
+    rates: [{ name: "Standard", CAD: 4000, USD: 2900, NGN: 4000000, min: 7, max: 15 }],
   },
   { name: "Africa", countries: ["NG", "GH", "KE", "ZA"], rates: [{ name: "Standard", CAD: 5000, USD: 3600, NGN: 5000000, min: 7, max: 15 }] },
 ];
@@ -115,8 +115,8 @@ async function main() {
 
   // The preview promo code. Remove or deactivate before launch.
   await db.promoCode.upsert({
-    where: { code: "UP10" },
-    create: { code: "UP10", percentOff: 10 },
+    where: { code: "ACH10" },
+    create: { code: "ACH10", percentOff: 10 },
     update: { percentOff: 10, active: true },
   });
 

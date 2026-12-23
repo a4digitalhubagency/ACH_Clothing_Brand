@@ -23,7 +23,7 @@ const COLUMNS = [
     ],
   },
   {
-    title: "Upscale",
+    title: "ACH",
     links: [
       { href: "/about", label: "About" },
       { href: "/privacy", label: "Privacy policy" },
@@ -60,7 +60,7 @@ export function SiteFooter() {
       </div>
 
       <div className="container-page flex flex-wrap items-center justify-between gap-4 border-t border-sand/10 py-6 text-[12px] text-mist">
-        <span>© Upscale</span>
+        <span>© ACH</span>
         <span>
           Ships from {SHIPS_FROM} to {SHIPS_TO} · Secure checkout
         </span>
@@ -68,9 +68,9 @@ export function SiteFooter() {
 
       <p
         aria-hidden="true"
-        className="display pointer-events-none select-none overflow-hidden whitespace-nowrap pb-[3vw] pt-[1vw] text-center text-[18vw] leading-[0.9] tracking-[0.04em] text-sand/[0.14]"
+        className="display pointer-events-none select-none overflow-hidden whitespace-nowrap pb-[3vw] pt-[1vw] text-center text-[6.6vw] leading-[0.9] tracking-[0.02em] text-sand/[0.14]"
       >
-        UPSCALE
+        ANYTHING CAN HAPPEN
       </p>
     </footer>
   );

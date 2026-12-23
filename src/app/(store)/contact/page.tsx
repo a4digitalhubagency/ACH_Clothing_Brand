@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { Reveal } from "@/components/ui/reveal";
 import { ContactForm } from "@/features/content/contact-form";
+import { CONTACT_EMAIL } from "@/lib/market";
 
 export const metadata: Metadata = { title: "Contact" };
 
@@ -16,18 +17,17 @@ export default function ContactPage() {
       </Reveal>
       <div className="mt-16 grid gap-16 lg:grid-cols-[1.1fr_0.9fr]">
         <ContactForm />
-        <div className="flex flex-col gap-6">
-          {/* Production: an embedded map of the studio address. */}
-          <div className="relative grid aspect-[4/3] place-items-center overflow-hidden bg-ink text-mist">
-            <div className="absolute inset-0 bg-[linear-gradient(rgb(242_239_232/0.05)_1px,transparent_1px),linear-gradient(90deg,rgb(242_239_232/0.05)_1px,transparent_1px)] bg-[size:32px_32px]" />
-            <p className="eyebrow relative">[Map · studio address from client]</p>
+        <div className="flex flex-col gap-10 lg:border-l lg:border-ink/10 lg:pl-16">
+          <div>
+            <p className="eyebrow text-[10px] text-stone">Email</p>
+            <p className="display mt-3 break-all text-[28px] leading-tight">{CONTACT_EMAIL}</p>
           </div>
-          <dl className="grid grid-cols-2 gap-6 text-[14px]">
-            <div><dt className="eyebrow text-[10px] text-stone">Email</dt><dd className="mt-2">[hello@client-domain]</dd></div>
-            <div><dt className="eyebrow text-[10px] text-stone">Phone / WhatsApp</dt><dd className="mt-2">[Number from client]</dd></div>
-            <div><dt className="eyebrow text-[10px] text-stone">Studio</dt><dd className="mt-2">[Address from client]</dd></div>
-            <div><dt className="eyebrow text-[10px] text-stone">Hours</dt><dd className="mt-2">[Hours from client]</dd></div>
-          </dl>
+          <div>
+            <p className="eyebrow text-[10px] text-stone">About an order</p>
+            <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-ink/75">
+              Include your order code (it starts with ACH-). For a damaged or incorrect item, we’ll ask for photographs so we can help.
+            </p>
+          </div>
         </div>
       </div>
     </div>

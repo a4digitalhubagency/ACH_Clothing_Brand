@@ -4,7 +4,7 @@ import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } f
 import { useRef } from "react";
 
 const TEXT =
-  "Clothes for the people who do the work: hard-wearing, a little loud, and finished like something you keep.";
+  "Clothing is more than what we wear. It is an expression of identity, perspective and imagination.";
 
 /** Words brighten one by one as the paragraph scrolls through the viewport. */
 export function Manifesto() {
@@ -16,7 +16,7 @@ export function Manifesto() {
   return (
     <section className="bg-signature text-white">
       <div className="container-page flex flex-col items-center py-28 text-center lg:py-40">
-        <p className="eyebrow text-[10px] text-white/80">Upscale</p>
+        <p className="eyebrow text-[10px] text-white/80">ACH</p>
         <p ref={ref} className="display mt-10 max-w-[920px] text-[clamp(28px,3.4vw,52px)] leading-[1.12]">
           {reduce
             ? TEXT

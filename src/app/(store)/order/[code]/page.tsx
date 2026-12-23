@@ -24,7 +24,8 @@ export default function OrderPage({ params, searchParams }: PageProps<"/order/[c
 async function Order({ params, searchParams }: PageProps<"/order/[code]">) {
   const code = decodeURIComponent((await params).code).toUpperCase();
   const sp = await searchParams;
-  if (!/^UP-[A-Z0-9]{5}$/.test(code)) notFound();
+  // ACH- codes, and UP- from before the rename back to ACH.
+  if (!/^(ACH|UP)-[A-Z0-9]{5}$/.test(code)) notFound();
 
   const view = await getOrderForViewer(code);
   // A made-up code looks the same as someone else's, so codes can't be probed.

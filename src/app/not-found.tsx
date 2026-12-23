@@ -12,7 +12,7 @@ export default function NotFound() {
   return (
     <main className="flex min-h-svh flex-col bg-ink px-6 text-sand">
       <Link href="/" className="display mx-auto mt-6 text-[24px] leading-none tracking-[0.18em]">
-        UPSCALE
+        ACH
       </Link>
       <div className="flex flex-1 flex-col items-center justify-center gap-10 pb-16 text-center">
         <div>

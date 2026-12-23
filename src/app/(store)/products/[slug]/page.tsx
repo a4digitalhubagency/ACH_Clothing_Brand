@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: PageProps<"/products/[slug]">
     title: p.name,
     description: p.description,
     alternates: { canonical: `/products/${p.slug}` },
-    openGraph: { title: `${p.name} · Upscale`, description: p.tagline || p.description, images: image ? [{ url: image.src, alt: image.alt }] : undefined },
+    openGraph: { title: `${p.name} · ACH`, description: p.tagline || p.description, images: image ? [{ url: image.src, alt: image.alt }] : undefined },
   };
 }
 
@@ -122,7 +122,7 @@ function ProductJsonLd({ product, category }: { product: Product; category?: str
     sku: product.variants[0]?.sku,
     color: product.colour.name,
     category,
-    brand: { "@type": "Brand", name: "Upscale" },
+    brand: { "@type": "Brand", name: "ACH" },
     offers: CURRENCIES.map((currency) => ({
       "@type": "Offer",
       url,

@@ -163,8 +163,8 @@ function MobileMenu({ open, onClose, pathname }: { open: boolean; onClose: () =>
 /** Text wordmark until the client's logo file arrives. */
 function Logo() {
   return (
-    <Link href="/" aria-label="Upscale home" className="flex items-center justify-self-start">
-      <span className="display text-[24px] leading-none tracking-[0.18em]">UPSCALE</span>
+    <Link href="/" aria-label="ACH home" className="flex items-center justify-self-start">
+      <span className="display text-[24px] leading-none tracking-[0.18em]">ACH</span>
     </Link>
   );
 }

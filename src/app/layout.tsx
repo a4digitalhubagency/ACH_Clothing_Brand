@@ -20,17 +20,17 @@ export const metadata: Metadata = {
   // Resolves relative share-image URLs to absolute ones.
   metadataBase: new URL(env.APP_URL),
   openGraph: {
-    siteName: "Upscale",
+    siteName: "ACH",
     type: "website",
-    images: [{ url: "/images/campaign/hero.webp", width: 2400, height: 1500, alt: "Upscale" }],
+    images: [{ url: "/images/campaign/hero.webp", width: 2400, height: 1500, alt: "ACH" }],
   },
   twitter: { card: "summary_large_image" },
   title: {
-    default: "Upscale",
-    template: "%s · Upscale",
+    default: "ACH",
+    template: "%s · ACH",
   },
   description:
-    "Upscale. Utility pieces built for the work and cut to be seen.",
+    "Anything Can Happen (ACH) is a contemporary luxury fashion house built around creativity, individuality and the possibilities of design.",
 };
 
 export const viewport: Viewport = {

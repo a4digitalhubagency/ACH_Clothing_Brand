@@ -8,10 +8,16 @@ function addBusinessDays(from: Date, n: number) {
   return d;
 }
 
-/** "Tue 15 – Fri 18 Dec": the delivery window counted in business days from today. Client only. */
+/** Business days an order takes to be made ready and dispatched, per the shipping policy. */
+export const PROCESSING_DAYS = { min: 2, max: 4 };
+
+/**
+ * "Tue 15 – Fri 18 Dec": when an order placed today should arrive, counted in
+ * business days: processing, then the courier's window. Client only.
+ */
 export function arrivalWindow(minDays: number, maxDays: number, from = new Date()) {
-  const a = addBusinessDays(from, minDays);
-  const b = addBusinessDays(from, maxDays);
+  const a = addBusinessDays(from, PROCESSING_DAYS.min + minDays);
+  const b = addBusinessDays(from, PROCESSING_DAYS.max + maxDays);
   const day = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric" });
   const month = new Intl.DateTimeFormat("en-GB", { month: "short" });
   const sameMonth = a.getMonth() === b.getMonth();
