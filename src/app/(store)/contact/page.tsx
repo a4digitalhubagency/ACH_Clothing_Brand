@@ -20,7 +20,9 @@ export default function ContactPage() {
         <div className="flex flex-col gap-10 lg:border-l lg:border-ink/10 lg:pl-16">
           <div>
             <p className="eyebrow text-[10px] text-stone">Email</p>
-            <p className="display mt-3 break-all text-[28px] leading-tight">{CONTACT_EMAIL}</p>
+            <a href={`mailto:${CONTACT_EMAIL}`} className="display mt-3 block break-all text-[28px] leading-tight underline decoration-ink/20 underline-offset-[6px] transition-colors hover:decoration-ink">
+              {CONTACT_EMAIL}
+            </a>
           </div>
           <div>
             <p className="eyebrow text-[10px] text-stone">About an order</p>
