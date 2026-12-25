@@ -9,23 +9,45 @@ export function ContentView({ slug }: { slug: string }) {
   const content = getPage(slug);
   if (!content) notFound();
 
+  // Long policy pages fold into rows on a phone; a short story stays open.
+  const fold = (content.sections?.length ?? 0) > 3;
+
   return (
-    <div className="container-page pb-28 pt-[140px] lg:pt-[180px]">
+    <div className="container-page pb-20 pt-[120px] lg:pb-28 lg:pt-[180px]">
       <Reveal>
         <h1 className="display text-[clamp(56px,9vw,140px)]">{content.title}</h1>
-        <p className="mt-6 max-w-2xl text-[18px] leading-relaxed text-stone">{content.intro}</p>
+        <p className="mt-5 max-w-2xl text-[17px] lg:mt-6 lg:text-[18px] leading-relaxed text-stone">{content.intro}</p>
       </Reveal>
 
       {content.sections && (
-        <div className="mt-20 grid gap-x-16 gap-y-12 border-t border-ink/10 pt-12 md:grid-cols-2">
-          {content.sections.map((s, i) => (
-            <Reveal key={s.heading} delay={i * 0.06}>
-              <p className="eyebrow text-stone">{String(i + 1).padStart(2, "0")}</p>
-              <h2 className="display mt-3 text-[36px]">{s.heading}</h2>
-              <Body text={s.body} />
-            </Reveal>
-          ))}
-        </div>
+        <>
+          {/* Phones: numbered rows that open one at a time, first one open, instead of five screens of text. */}
+          {fold && (
+            <div className="mt-12 border-t border-ink/10 md:hidden">
+              {content.sections.map((s, i) => (
+                <details key={s.heading} name="sections" open={i === 0} className="group border-b border-ink/10">
+                  <summary className="flex min-h-16 cursor-pointer list-none items-center gap-4 py-3 [&::-webkit-details-marker]:hidden">
+                    <span className="eyebrow w-6 shrink-0 text-stone">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="display flex-1 text-[24px] leading-tight">{s.heading}</span>
+                    <ChevronDown className="size-4 shrink-0 transition-transform duration-300 group-open:rotate-180" />
+                  </summary>
+                  <div className="pb-7 pl-10">
+                    <Body text={s.body} />
+                  </div>
+                </details>
+              ))}
+            </div>
+          )}
+          <div className={`mt-20 gap-x-16 gap-y-12 border-t border-ink/10 pt-12 md:grid md:grid-cols-2 ${fold ? "hidden" : "grid"}`}>
+            {content.sections.map((s, i) => (
+              <Reveal key={s.heading} delay={i * 0.06}>
+                <p className="eyebrow text-stone">{String(i + 1).padStart(2, "0")}</p>
+                <h2 className="display mt-3 text-[36px]">{s.heading}</h2>
+                <Body text={s.body} />
+              </Reveal>
+            ))}
+          </div>
+        </>
       )}
 
       {content.faqs && (
