@@ -34,6 +34,10 @@ const ZONES = [
   { name: "Africa", countries: ["NG", "GH", "KE", "ZA"], rates: [{ name: "Standard", CAD: 5000, USD: 3600, NGN: 5000000, min: 7, max: 15 }] },
 ];
 
+// SEED_SAMPLES=false seeds only what the store needs to run (categories and
+// shipping zones): the live store, where the client adds the real products.
+const samples = process.env.SEED_SAMPLES !== "false";
+
 async function main() {
   const categoryIds = new Map<string, string>();
   for (const [position, c] of CATEGORIES.entries()) {
@@ -45,7 +49,7 @@ async function main() {
     categoryIds.set(c.slug, row.id);
   }
 
-  for (const p of products) {
+  for (const p of samples ? products : []) {
     const fields = {
       name: p.name,
       tagline: p.tagline,
@@ -113,14 +117,16 @@ async function main() {
     }
   }
 
-  // The preview promo code. Remove or deactivate before launch.
-  await db.promoCode.upsert({
-    where: { code: "ACH10" },
-    create: { code: "ACH10", percentOff: 10 },
-    update: { percentOff: 10, active: true },
-  });
+  // The preview promo code; never on the live store.
+  if (samples) {
+    await db.promoCode.upsert({
+      where: { code: "ACH10" },
+      create: { code: "ACH10", percentOff: 10 },
+      update: { percentOff: 10, active: true },
+    });
+  }
 
-  console.log(`Seeded ${CATEGORIES.length} categories, ${products.length} products, ${ZONES.length} shipping zones.`);
+  console.log(`Seeded ${CATEGORIES.length} categories, ${samples ? products.length : 0} sample products, ${ZONES.length} shipping zones.`);
 }
 
 main()

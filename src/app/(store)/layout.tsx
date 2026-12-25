@@ -38,9 +38,11 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         </main>
         <SiteFooter />
         <CartDrawer />
-        <p className="pointer-events-none fixed bottom-3 left-3 z-30 hidden sm:block bg-ink/85 px-2.5 py-1.5 font-mono text-[10px] tracking-[0.14em] text-sand/80">
-          PREVIEW · SAMPLE PRICES
-        </p>
+        {process.env.VERCEL_ENV !== "production" && (
+          <p className="pointer-events-none fixed bottom-3 left-3 z-30 hidden sm:block bg-ink/85 px-2.5 py-1.5 font-mono text-[10px] tracking-[0.14em] text-sand/80">
+            PREVIEW · SAMPLE PRICES
+          </p>
+        )}
       </CartProvider>
     </CurrencyProvider>
   );
