@@ -9,6 +9,9 @@ export type Campaign = {
   image: { desktop: CampaignImage; mobile?: CampaignImage; alt: string; focus?: string } | null;
   eyebrow: string;
   title: string;
+  /** One line under the title. */
+  line?: string;
+  /** The first is the copper button; any others are text links. */
   links: Array<{ href: string; label: string }>;
 };
 
@@ -22,10 +25,8 @@ export const campaign: Campaign = {
     alt: "A model in an all-black zip hoodie, cargo trousers and white wraparound sunglasses, walking through a glass-walled room",
     focus: "38% 30%",
   },
-  eyebrow: "Drop 001 · The Cactus Issue",
-  title: "Cut to be seen.",
-  links: [
-    { href: "/shop", label: "Shop now" },
-    { href: "#new-in", label: "Explore the collection" },
-  ],
+  eyebrow: "The ACH House",
+  title: "Beyond the ordinary.",
+  line: "A study in craftsmanship, character and timeless expression.",
+  links: [{ href: "/shop", label: "Explore collection" }],
 };

@@ -5,6 +5,8 @@ import { getImageProps } from "next/image";
 import Link from "next/link";
 import { useRef } from "react";
 
+import { ArrowRight, buttonClass } from "@/components/ui/button";
+
 import { campaign } from "./campaign";
 
 
@@ -26,16 +28,16 @@ export function Hero() {
   const words = campaign.title.split(" ");
 
   return (
-    <section ref={ref} aria-label="Campaign" className="relative isolate h-[100svh] min-h-[560px] overflow-hidden bg-ink text-sand">
+    <section ref={ref} aria-label="Campaign" className="relative isolate h-[100svh] min-h-[560px] overflow-hidden bg-chocolate text-sand">
       {/* Photograph */}
       <motion.div className="absolute inset-0 -z-10" style={reduce ? undefined : { y: imageY, scale: imageScale }}>
         <div className="hero-settle absolute inset-0">{campaign.image ? <CampaignPicture /> : <PatinaField />}</div>
       </motion.div>
 
       {/* Legibility: a soft fall-off at the top for the header and at the foot for the copy */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b from-black/45 to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[62%] bg-gradient-to-t from-black/85 via-black/35 to-transparent md:h-[55%] md:from-black/70 md:via-black/25" />
-      <motion.div className="pointer-events-none absolute inset-0 -z-10 bg-ink" style={{ opacity: reduce ? 0 : veil }} />
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b from-chocolate/55 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[62%] bg-gradient-to-t from-chocolate/90 via-chocolate/40 to-transparent md:h-[55%] md:from-chocolate/80 md:via-chocolate/30" />
+      <motion.div className="pointer-events-none absolute inset-0 -z-10 bg-chocolate" style={{ opacity: reduce ? 0 : veil }} />
 
       <motion.div
         style={reduce ? undefined : { y: copyY, opacity: copyOpacity }}
@@ -54,12 +56,21 @@ export function Hero() {
             </span>
           ))}
         </h1>
+        {campaign.line && (
+          <p className="hero-fade mt-5 max-w-md text-[15px] leading-relaxed text-sand/85" style={{ "--d": "0.7s" } as React.CSSProperties}>
+            {campaign.line}
+          </p>
+        )}
         <nav
           aria-label="Campaign"
           className="hero-fade mt-8 flex flex-wrap items-center justify-center gap-x-10 gap-y-4"
           style={{ "--d": "0.9s" } as React.CSSProperties}
         >
-          {campaign.links.map((l) => (
+          {campaign.links.map((l, i) => i === 0 ? (
+            <Link key={l.href} href={l.href} className={buttonClass("solid", "lg")}>
+              {l.label} <ArrowRight />
+            </Link>
+          ) : (
             <Link
               key={l.href}
               href={l.href}
@@ -96,7 +107,7 @@ function CampaignPicture() {
 /** Until there's a photograph: deep patina with a low key light and grain. */
 function PatinaField() {
   return (
-    <div className="absolute inset-0 bg-ink">
+    <div className="absolute inset-0 bg-chocolate">
       <div className="absolute inset-0 bg-[radial-gradient(70%_60%_at_50%_38%,rgb(47_93_78/0.55),transparent_70%),radial-gradient(50%_40%_at_80%_90%,rgb(199_204_200/0.08),transparent_70%)]" />
       <div className="grain absolute inset-0 opacity-[0.1] mix-blend-overlay" />
     </div>
