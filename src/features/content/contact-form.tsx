@@ -51,7 +51,7 @@ export function ContactForm() {
             initial={{ scale: 0.4, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ delay: 0.15, type: "spring", stiffness: 380, damping: 22 }}
-            className="grid size-11 place-items-center rounded-full bg-ink text-sand"
+            className="grid size-11 place-items-center rounded-full bg-chocolate text-sand"
           >
             <CheckIcon className="size-5" />
           </motion.span>

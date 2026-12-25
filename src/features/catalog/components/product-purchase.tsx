@@ -123,7 +123,7 @@ export function ProductPurchase({ product, destinations }: { product: Product; d
                 onClick={() => setSize(v.size)}
                 className={cn(
                   "relative h-12 border text-[14px] transition-colors duration-200",
-                  on ? "border-ink bg-ink text-sand" : "border-ink/15 hover:border-ink",
+                  on ? "border-ink bg-chocolate text-sand" : "border-ink/15 hover:border-ink",
                   out && !on && "text-ink/35",
                   nudge && !size && "border-danger/60",
                 )}

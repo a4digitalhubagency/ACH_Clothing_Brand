@@ -16,7 +16,7 @@ export function TechDrawing({ product }: { product: Product }) {
   const front = product.images[0];
 
   return (
-    <section className="relative overflow-hidden bg-ink text-sand">
+    <section className="relative overflow-hidden bg-chocolate text-sand">
       <div className="container-page grid items-center gap-16 py-24 lg:grid-cols-[0.9fr_1.1fr] lg:py-36">
         <div className="flex flex-col gap-8 lg:order-2">
           <p className="eyebrow text-mist">Featured</p>

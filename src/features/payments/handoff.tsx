@@ -53,7 +53,7 @@ function PaymentHandoff({ handoff }: { handoff: Handoff | null }) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: DURATION.quick, ease: EASE }}
-          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-ink px-8 text-center text-sand"
+          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-chocolate px-8 text-center text-sand"
         >
           <div className="grain pointer-events-none absolute inset-0 opacity-[0.08] mix-blend-overlay" aria-hidden />
           <motion.span
@@ -96,14 +96,14 @@ function PaymentHandoff({ handoff }: { handoff: Handoff | null }) {
               {STEPS.map((s, i) => (
                 <li key={s} className="flex items-center gap-2 sm:gap-3">
                   {i > 0 && <span aria-hidden className="h-px w-3 bg-sand/20 sm:w-10" />}
-                  <span className={i === 0 ? "text-sand" : "text-mist/75"}>
+                  <span className={i === 0 ? "text-sand" : "text-mist"}>
                     <span className="mr-1.5 font-mono">{i + 1}</span>
                     {s}
                   </span>
                 </li>
               ))}
             </ol>
-            <p className="eyebrow mt-10 font-mono text-mist/75">{handoff.code}</p>
+            <p className="eyebrow mt-10 font-mono text-mist">{handoff.code}</p>
           </motion.div>
         </motion.div>
       )}

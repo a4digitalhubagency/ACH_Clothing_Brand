@@ -49,7 +49,7 @@ export function ProductCard({
           />
         )}
         <div className="pointer-events-none absolute left-2.5 top-2.5 z-20 flex gap-2 sm:left-4 sm:top-4">
-          {showNew && product.isNew && <span className="eyebrow bg-signature px-2 py-1.5 text-[10px] text-white">New</span>}
+          {showNew && product.isNew && <span className="eyebrow bg-verdigris-deep px-2 py-1.5 text-[10px] text-white">New</span>}
           {soldOut && <span className="eyebrow bg-sand px-2 py-1.5 text-[10px] text-ink">Sold out</span>}
         </div>
 
@@ -70,7 +70,7 @@ export function ProductCard({
                     });
                   }}
                   aria-label={`Add ${product.name}, size ${v.size}, to bag`}
-                  className="h-9 border border-ink/15 text-[12px] transition-colors hover:border-ink hover:bg-ink hover:text-sand disabled:text-ink/25 disabled:line-through"
+                  className="h-9 border border-ink/15 text-[12px] transition-colors hover:border-ink hover:bg-chocolate hover:text-sand disabled:text-ink/25 disabled:line-through"
                 >
                   {v.size}
                 </button>

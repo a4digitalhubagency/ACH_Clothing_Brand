@@ -147,9 +147,9 @@ export function ProductForm({ product, categories }: { product: EditableProduct 
                   {(p.url ?? p.preview) && (
                     <Image src={p.url ?? p.preview!} alt="" fill sizes="160px" unoptimized={!p.url} className={cn("object-contain p-1.5", !p.url && "opacity-50")} />
                   )}
-                  {!p.url && !p.error && <span className="absolute inset-x-3 bottom-3 h-0.5 animate-pulse bg-ink/40" aria-label="Uploading" />}
+                  {!p.url && !p.error && <span className="absolute inset-x-3 bottom-3 h-0.5 animate-pulse bg-chocolate/40" aria-label="Uploading" />}
                   {p.error && <p className="absolute inset-x-1 bottom-1 bg-sand/95 p-1 text-[11px] leading-tight text-danger">{p.error}</p>}
-                  {i === 0 && p.url && <span className="eyebrow absolute left-1.5 top-1.5 bg-ink px-1.5 py-0.5 text-[9px] text-sand">Main</span>}
+                  {i === 0 && p.url && <span className="eyebrow absolute left-1.5 top-1.5 bg-chocolate px-1.5 py-0.5 text-[9px] text-sand">Main</span>}
                   <button
                     type="button"
                     aria-label="Remove photo"

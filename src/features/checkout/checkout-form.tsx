@@ -447,7 +447,7 @@ function Checkout({
             >
               <div className="relative aspect-[4/5] w-16 shrink-0 bg-sand-2">
                 <Image src={l.product.images[0].src} alt="" fill sizes="64px" className="object-contain p-1" />
-                <span className="absolute -right-2 -top-2 grid size-5 place-items-center rounded-full bg-ink font-mono text-[10px] text-sand">{l.qty}</span>
+                <span className="absolute -right-2 -top-2 grid size-5 place-items-center rounded-full bg-chocolate font-mono text-[10px] text-sand">{l.qty}</span>
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[14px] font-medium">{l.product.name}</p>
@@ -643,7 +643,7 @@ function Checkout({
                   >
                     <input type="radio" name="rateId" value={o.id} checked={on} onChange={() => setRateId(o.id)} className="sr-only" />
                     <span className={cn("grid size-4 shrink-0 place-items-center rounded-full border", on ? "border-ink" : "border-ink/30")}>
-                      {on && <motion.span layoutId="rate-dot" className="size-2 rounded-full bg-ink" transition={{ type: "spring", stiffness: 500, damping: 35 }} />}
+                      {on && <motion.span layoutId="rate-dot" className="size-2 rounded-full bg-chocolate" transition={{ type: "spring", stiffness: 500, damping: 35 }} />}
                     </span>
                     <span className="flex-1">
                       <span className="block text-[14px] font-medium">{o.name}</span>

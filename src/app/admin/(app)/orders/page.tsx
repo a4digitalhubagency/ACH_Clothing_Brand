@@ -44,7 +44,7 @@ async function Orders({ searchParams }: Pick<PageProps<"/admin/orders">, "search
             defaultValue={q}
             placeholder="Code, name or email"
             aria-label="Search orders"
-            className="h-12 w-full border border-ink/15 bg-sand pl-10 pr-3 text-[16px] placeholder:text-stone/90 focus:border-ink focus:outline-none"
+            className="h-12 w-full border border-ink/15 bg-sand pl-10 pr-3 text-[16px] placeholder:text-stone focus:border-ink focus:outline-none"
           />
         </Form>
         {/* Scrolls sideways on a phone rather than wrapping into a block. */}
@@ -56,7 +56,7 @@ async function Orders({ searchParams }: Pick<PageProps<"/admin/orders">, "search
               aria-current={v === view ? "page" : undefined}
               className={cn(
                 "flex h-9 shrink-0 items-center gap-2 border px-3.5 text-[13px] transition-colors",
-                v === view ? "border-ink bg-ink text-sand" : "border-ink/15 text-ink hover:border-ink/40",
+                v === view ? "border-ink bg-chocolate text-sand" : "border-ink/15 text-ink hover:border-ink/40",
               )}
             >
               {VIEWS[v].label}

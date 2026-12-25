@@ -11,7 +11,7 @@ const STATUS: Record<OrderStatus, { label: string; dot: string }> = {
   PENDING_PAYMENT: { label: "Awaiting payment", dot: "border border-stone/60" },
   PAID: { label: "To ship", dot: "bg-verdigris-deep" },
   PROCESSING: { label: "To ship", dot: "bg-verdigris-deep" },
-  SHIPPED: { label: "Shipped", dot: "bg-ink" },
+  SHIPPED: { label: "Shipped", dot: "bg-chocolate" },
   DELIVERED: { label: "Delivered", dot: "bg-stone/50" },
   CANCELLED: { label: "Cancelled", dot: "bg-stone/30" },
   REFUNDED: { label: "Refunded", dot: "bg-stone/30" },

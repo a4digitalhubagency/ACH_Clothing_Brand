@@ -10,7 +10,7 @@ const LINKS = [
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-svh flex-col bg-ink px-6 text-sand">
+    <main className="flex min-h-svh flex-col bg-chocolate px-6 text-sand">
       <Link href="/" className="display mx-auto mt-6 text-[24px] leading-none tracking-[0.18em]">
         ACH
       </Link>

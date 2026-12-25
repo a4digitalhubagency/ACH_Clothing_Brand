@@ -85,7 +85,7 @@ export function LabelPanel({ code, onBought }: { code: string; onBought: (label:
           href={bought.labelUrl}
           target="_blank"
           rel="noreferrer"
-          className="mt-3 flex h-11 items-center justify-center bg-ink text-[14px] font-medium text-sand"
+          className="mt-3 flex h-11 items-center justify-center bg-chocolate text-[14px] font-medium text-sand"
         >
           Print the label ↗
         </a>
@@ -116,7 +116,7 @@ export function LabelPanel({ code, onBought }: { code: string; onBought: (label:
                 onClick={() => setBox(i)}
                 className={cn(
                   "flex h-14 flex-col items-center justify-center border text-[13px] transition-colors",
-                  i === boxIndex ? "border-ink bg-ink text-sand" : "border-ink/15 hover:border-ink/40",
+                  i === boxIndex ? "border-ink bg-chocolate text-sand" : "border-ink/15 hover:border-ink/40",
                 )}
               >
                 {x.name}

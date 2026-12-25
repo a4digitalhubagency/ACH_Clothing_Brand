@@ -16,7 +16,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <CartProvider catalog={catalog}>
         <a
           href="#main"
-          className="fixed left-4 top-4 z-[60] -translate-y-24 bg-ink px-4 py-3 text-sm text-sand focus:translate-y-0"
+          className="fixed left-4 top-4 z-[60] -translate-y-24 bg-chocolate px-4 py-3 text-sm text-sand focus:translate-y-0"
         >
           Skip to content
         </a>
@@ -39,7 +39,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         <SiteFooter />
         <CartDrawer />
         {process.env.VERCEL_ENV !== "production" && (
-          <p className="pointer-events-none fixed bottom-3 left-3 z-30 hidden sm:block bg-ink/85 px-2.5 py-1.5 font-mono text-[10px] tracking-[0.14em] text-sand/80">
+          <p className="pointer-events-none fixed bottom-3 left-3 z-30 hidden sm:block bg-chocolate/85 px-2.5 py-1.5 font-mono text-[10px] tracking-[0.14em] text-sand/80">
             PREVIEW · SAMPLE PRICES
           </p>
         )}

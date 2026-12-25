@@ -296,8 +296,8 @@ function Timeline({ step, reaching = false }: { step: number; reaching?: boolean
       </div>
       <ol className="mt-4 grid grid-cols-5 text-[10px] uppercase tracking-[0.14em] sm:text-[11px]">
         {STEPS.map((s, i) => (
-          <li key={s} className={cn("flex flex-col gap-2", i === 0 ? "items-start" : i === STEPS.length - 1 ? "items-end" : "items-center", i <= step ? "text-sand" : "text-mist/75")}>
-            <span className={cn("relative -mt-[21px] size-[9px] rounded-full border", i <= step ? "border-verdigris bg-verdigris" : reaching && i === step + 1 ? "border-verdigris bg-ink" : "border-sand/30 bg-ink")}>
+          <li key={s} className={cn("flex flex-col gap-2", i === 0 ? "items-start" : i === STEPS.length - 1 ? "items-end" : "items-center", i <= step ? "text-sand" : "text-mist")}>
+            <span className={cn("relative -mt-[21px] size-[9px] rounded-full border", i <= step ? "border-verdigris bg-verdigris" : reaching && i === step + 1 ? "border-verdigris bg-chocolate" : "border-sand/30 bg-chocolate")}>
               {reaching && i === step + 1 && <span className="absolute -inset-px animate-pin-ping rounded-full bg-verdigris motion-reduce:hidden" />}
             </span>
             {/* Five labels don't fit a phone; it names where the order is now. */}
@@ -398,7 +398,7 @@ function StillLife({ lines, dim }: { lines: OrderViewModel["lines"]; dim: boolea
       initial={reduce ? false : { opacity: 0, y: 24 }}
       animate={{ opacity: dim ? 0.5 : 1, y: 0 }}
       transition={{ duration: 1.1, ease: EASE }}
-      className={cn("relative aspect-[4/5] bg-ink-2", dim && "grayscale")}
+      className={cn("relative aspect-[4/5] bg-chocolate-2", dim && "grayscale")}
     >
       <motion.div
         initial={reduce ? false : { scale: 1.06 }}
@@ -498,7 +498,7 @@ export function OrderLinkForm({ code }: { code: string }) {
           placeholder="you@example.com"
           aria-invalid={!!error}
           onChange={() => setError(undefined)}
-          className="min-w-0 flex-1 bg-transparent py-4 text-[16px] text-sand placeholder:text-sand/50 focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent py-4 text-[16px] text-sand placeholder:text-sand/65 focus:outline-none"
         />
         <button type="submit" disabled={pending} className="min-h-12 pl-4 text-[14px] font-medium text-sand disabled:opacity-50">
           {pending ? "Sending…" : "Email me a link"}

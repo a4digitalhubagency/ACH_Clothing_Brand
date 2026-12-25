@@ -14,7 +14,7 @@ export default function ProductsPage() {
     <div className="flex flex-col gap-8">
       <div className="flex items-end justify-between gap-4">
         <h1 className="display text-[clamp(40px,7vw,60px)] leading-[0.95]">Products</h1>
-        <Link href="/admin/products/new" className="flex h-11 items-center bg-ink px-4 text-[14px] font-medium text-sand">
+        <Link href="/admin/products/new" className="flex h-11 items-center bg-chocolate px-4 text-[14px] font-medium text-sand">
           New product
         </Link>
       </div>

@@ -52,7 +52,7 @@ export function PackList({ code, lines }: { code: string; lines: Line[] }) {
                   <p className={cn("text-[15px] leading-snug transition-colors", on && "text-stone")}>{l.name}</p>
                   <p className="mt-0.5 text-[13px] text-stone">{l.colour}</p>
                   <div className="mt-2.5 flex items-center gap-2">
-                    <span className="flex h-8 min-w-8 items-center justify-center bg-ink px-2 font-mono text-[14px] font-medium text-sand">{l.size}</span>
+                    <span className="flex h-8 min-w-8 items-center justify-center bg-chocolate px-2 font-mono text-[14px] font-medium text-sand">{l.size}</span>
                     <span className="font-mono text-[14px]">× {l.quantity}</span>
                   </div>
                 </div>

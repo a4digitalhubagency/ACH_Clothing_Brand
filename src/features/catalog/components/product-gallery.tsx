@@ -39,7 +39,7 @@ export function ProductGallery({ images, name }: { images: ProductImage[]; name:
         </div>
         <div className="pointer-events-none absolute inset-x-0 bottom-4 flex items-center justify-center gap-2">
           {images.map((img, i) => (
-            <span key={img.src} className={cn("h-1 rounded-full bg-ink transition-all duration-500", i === active ? "w-6" : "w-1.5 opacity-25")} />
+            <span key={img.src} className={cn("h-1 rounded-full bg-chocolate transition-all duration-500", i === active ? "w-6" : "w-1.5 opacity-25")} />
           ))}
         </div>
         <span className="eyebrow absolute right-4 top-4 bg-sand/90 px-2 py-1 text-[10px]">{images[active]?.view}</span>

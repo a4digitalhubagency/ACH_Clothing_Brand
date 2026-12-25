@@ -47,7 +47,7 @@ export function Sheet({
       {open && (
         <div className="fixed inset-0 z-50">
           <motion.div
-            className="absolute inset-0 bg-ink/50"
+            className="absolute inset-0 bg-chocolate/50"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -73,7 +73,7 @@ export function Sheet({
             className="absolute inset-x-0 bottom-0 flex max-h-[85svh] flex-col bg-sand lg:inset-y-0 lg:left-auto lg:right-0 lg:max-h-none lg:w-[460px]"
           >
             <div onPointerDown={(e) => drag.start(e)} className="flex touch-none justify-center pb-1 pt-3 lg:hidden" aria-hidden>
-              <span className="h-1 w-10 rounded-full bg-ink/20" />
+              <span className="h-1 w-10 rounded-full bg-chocolate/20" />
             </div>
             <div className="flex items-center justify-between border-b border-ink/10 px-5 pb-3 lg:px-8 lg:pt-6">
               <p id={titleId} className="display text-[26px] lg:text-[32px]">{title}</p>

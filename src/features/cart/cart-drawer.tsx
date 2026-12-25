@@ -30,7 +30,7 @@ export function CartDrawer() {
       {cart.isOpen && (
         <div className="fixed inset-0 z-50">
           <motion.div
-            className="absolute inset-0 bg-ink/50"
+            className="absolute inset-0 bg-chocolate/50"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -64,7 +64,7 @@ export function CartDrawer() {
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: "auto", opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
-                  className="overflow-hidden bg-ink text-sand"
+                  className="overflow-hidden bg-chocolate text-sand"
                 >
                   <div className="flex items-center justify-between gap-4 px-6 py-3 text-[13px]">
                     <span>Removed {removed.name}.</span>

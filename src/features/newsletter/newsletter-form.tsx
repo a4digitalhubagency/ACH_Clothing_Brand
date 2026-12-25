@@ -63,7 +63,7 @@ export function NewsletterForm() {
                 aria-invalid={status === "error"}
                 aria-describedby={status === "error" ? `${id}-error` : `${id}-hint`}
                 onChange={() => status === "error" && setStatus("idle")}
-                className="min-w-0 flex-1 bg-transparent py-4 text-[16px] text-sand placeholder:text-sand/50 focus:outline-none"
+                className="min-w-0 flex-1 bg-transparent py-4 text-[16px] text-sand placeholder:text-sand/65 focus:outline-none"
               />
               <button
                 type="submit"

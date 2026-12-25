@@ -25,7 +25,7 @@ export function SectionHead({
 }) {
   return (
     <div className={cn("container-page flex flex-col items-center text-center", className)}>
-      {kicker && <p className={cn("eyebrow text-[10px]", tone === "light" ? "text-sand/60" : "text-stone")}>{kicker}</p>}
+      {kicker && <p className={cn("eyebrow text-[10px]", tone === "light" ? "text-sand/70" : "text-stone")}>{kicker}</p>}
       <h2 id={id} className="display mt-4 text-[clamp(36px,4.4vw,64px)] leading-[1]">
         {title}
       </h2>

@@ -206,7 +206,7 @@ function ToastView({
           {/* The undo window, draining. */}
           <motion.span
             aria-hidden
-            className="absolute -top-3 left-0 right-0 h-0.5 origin-left bg-ink"
+            className="absolute -top-3 left-0 right-0 h-0.5 origin-left bg-chocolate"
             initial={{ scaleX: 1 }}
             animate={{ scaleX: 0 }}
             transition={
@@ -314,7 +314,7 @@ function ShipSheet({
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
           <motion.div
-            className="absolute inset-0 bg-ink/40"
+            className="absolute inset-0 bg-chocolate/40"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -404,7 +404,7 @@ function ShipSheet({
                         className={cn(
                           "h-12 border text-[14px] transition-colors",
                           choice === name
-                            ? "border-ink bg-ink text-sand"
+                            ? "border-ink bg-chocolate text-sand"
                             : "border-ink/15 hover:border-ink/40",
                         )}
                       >
@@ -485,7 +485,7 @@ function ShipSheet({
                     <span className="font-mono"> · {number.trim()}</span>
                   )}
                 </p>
-                <p className="mt-3 inline-block bg-ink px-3 py-1.5 text-[12px] text-sand">
+                <p className="mt-3 inline-block bg-chocolate px-3 py-1.5 text-[12px] text-sand">
                   {trackingUrl ? "Track your parcel" : "View your order"} →
                 </p>
               </div>

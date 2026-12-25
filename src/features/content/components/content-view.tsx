@@ -55,7 +55,7 @@ function Body({ text }: { text: string }) {
           <ul key={i} className="flex flex-col gap-1.5">
             {lines.map((l) => (
               <li key={l} className="flex gap-3">
-                <span aria-hidden="true" className="mt-[0.7em] h-px w-3 shrink-0 bg-ink/40" />
+                <span aria-hidden="true" className="mt-[0.7em] h-px w-3 shrink-0 bg-chocolate/40" />
                 {l.slice(2)}
               </li>
             ))}

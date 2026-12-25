@@ -34,7 +34,7 @@ const COLUMNS = [
 
 export function SiteFooter() {
   return (
-    <footer className="relative overflow-hidden bg-ink text-sand">
+    <footer className="relative overflow-hidden bg-chocolate text-sand">
       <div className="container-page grid gap-14 pb-10 pt-20 lg:grid-cols-[1.2fr_2fr] lg:gap-24 lg:pt-28">
         <div id="list" className="flex scroll-mt-24 flex-col gap-6">
           <p className="eyebrow text-mist">The list</p>

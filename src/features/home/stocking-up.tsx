@@ -8,7 +8,7 @@ import { JoinListLink } from "@/features/newsletter/join-list-link";
 /** `boxed`: a block inside a page's own container (the shop), not a full-width band. */
 export function StockingUp({ id, boxed = false }: { id: string; boxed?: boolean }) {
   return (
-    <section aria-labelledby={id} className="relative overflow-hidden bg-ink text-sand">
+    <section aria-labelledby={id} className="relative overflow-hidden bg-chocolate text-sand">
       <div
         className={
           boxed

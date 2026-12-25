@@ -1,37 +1,42 @@
 @import "tailwindcss";
 
 /*
- * ACH: black, ivory and one signature red.
- * Black and ivory carry the store; the red appears only where it means
- * something. The garments stay the brightest thing on every page.
+ * ACH: chocolate, warm cream and burnt copper, with soft black for type.
+ * Cream carries the pages, chocolate the dark surfaces (footer, order page,
+ * hand-off), and copper the few confident brand moments and the buttons.
+ * The garments stay the brightest thing on every page.
  */
 
 @theme {
-  /* Patina (dark) */
-  --color-ink: #111111;
-  --color-ink-2: #1a1a1a;
-  --color-ink-3: #262626;
-  --color-mist: #a8a6a1; /* muted text on ink: 7.3:1 */
+  /* Type and lines: soft black */
+  --color-ink: #171513;
+  --color-ink-2: #1f1c1a;
+  --color-ink-3: #2b2725;
 
-  /* Sand (light) */
-  --color-sand: #f7f5f0; /* page */
-  --color-sand-2: #eeebe4; /* product panels */
-  --color-sand-3: #e2ded5; /* strong lines, hover fills */
-  --color-stone: #5e5c58; /* muted text on sand: 5.6:1 */
+  /* Dark surfaces: chocolate */
+  --color-chocolate: #4a2c20;
+  --color-chocolate-2: #55392d;
+  --color-chocolate-3: #62473d;
+  --color-mist: #b19f8e; /* muted text on chocolate: 4.9:1 */
+
+  /* Light: warm cream */
+  --color-sand: #e9ddc9; /* page */
+  --color-sand-2: #dfd2bf; /* product panels */
+  --color-sand-3: #d4c6b3; /* strong lines, hover fills */
+  --color-stone: #605b53; /* muted text on cream: 5.0:1 */
 
   /* Metal + accent */
-  --color-silver: #d6d3cc;
-  --color-verdigris: #c8a96a; /* accent on ink */
-  --color-verdigris-deep: #8a1c24; /* accent on sand: 6.6:1 */
+  --color-silver: #cfc2ae;
+  --color-verdigris: #cd8d70; /* light copper: accent text on chocolate, 4.6:1 */
+  --color-verdigris-deep: #8d4726; /* deep copper: buttons, accent text on cream (5.1:1) and panels (4.6:1) */
 
-  /* Signature red, in the way luxury houses own one colour: a few big,
-     confident moments (the brand block, New, the bag count). Never tints,
-     gradients or a second accent. */
-  --color-signature: #8a1c24;
+  /* Burnt copper, the signature: a few big, confident moments (the brand
+     band, New, the bag count). White on it passes 4.5:1. */
+  --color-signature: #b85c32;
 
   /* Status (meaning only) */
   --color-danger: #a3271f;
-  --color-success: #1f7a4d;
+  --color-success: #1a6641; /* 5.2:1 on cream */
   --color-attention: #b8862b; /* "needs a look": dots and rules, not text */
   --color-attention-deep: #7a5410; /* attention as text on sand: 6.1:1 */
 

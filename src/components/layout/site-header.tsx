@@ -86,7 +86,7 @@ export function SiteHeader() {
                     transition={{ type: "spring", stiffness: 500, damping: 22 }}
                     className={cn(
                       "absolute right-1 top-1.5 grid size-[18px] place-items-center rounded-full font-mono text-[10px]",
-                      "bg-signature text-white",
+                      "bg-verdigris-deep text-white",
                     )}
                   >
                     {count}
@@ -125,7 +125,7 @@ function MobileMenu({ open, onClose, pathname }: { open: boolean; onClose: () =>
           animate={{ clipPath: "inset(0 0 0% 0)" }}
           exit={{ clipPath: "inset(0 0 100% 0)" }}
           transition={{ duration: 0.7, ease: [0.76, 0, 0.24, 1] }}
-          className="fixed inset-0 z-50 flex flex-col bg-ink text-sand lg:hidden"
+          className="fixed inset-0 z-50 flex flex-col bg-chocolate text-sand lg:hidden"
         >
           <div className="container-page flex h-[72px] items-center justify-between">
             <Logo />

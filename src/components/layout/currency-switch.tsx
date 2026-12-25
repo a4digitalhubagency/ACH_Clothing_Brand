@@ -10,9 +10,9 @@ const SYMBOL = { CAD: "$", USD: "$", NGN: "₦" } as const;
 // the right one is lit on first paint. Literal strings: Tailwind reads them.
 const STYLE = {
   dark: {
-    CAD: "text-stone hover:text-ink [html[data-currency=CAD]_&]:bg-ink [html[data-currency=CAD]_&]:text-sand",
-    USD: "text-stone hover:text-ink [html[data-currency=USD]_&]:bg-ink [html[data-currency=USD]_&]:text-sand",
-    NGN: "text-stone hover:text-ink [html[data-currency=NGN]_&]:bg-ink [html[data-currency=NGN]_&]:text-sand",
+    CAD: "text-stone hover:text-ink [html[data-currency=CAD]_&]:bg-chocolate [html[data-currency=CAD]_&]:text-sand",
+    USD: "text-stone hover:text-ink [html[data-currency=USD]_&]:bg-chocolate [html[data-currency=USD]_&]:text-sand",
+    NGN: "text-stone hover:text-ink [html[data-currency=NGN]_&]:bg-chocolate [html[data-currency=NGN]_&]:text-sand",
   },
   light: {
     CAD: "text-mist hover:text-sand [html[data-currency=CAD]_&]:bg-sand [html[data-currency=CAD]_&]:text-ink",

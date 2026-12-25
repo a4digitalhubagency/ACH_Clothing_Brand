@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Your order", robots: { index: false 
 
 export default function OrderPage({ params, searchParams }: PageProps<"/order/[code]">) {
   return (
-    <div className="relative bg-ink text-sand">
+    <div className="relative bg-chocolate text-sand">
       <div className="container-page min-h-[88svh] pb-28 pt-[128px] lg:pt-[150px]">
         <Suspense fallback={<div className="h-[60svh]" aria-hidden="true" />}>
           <Order params={params} searchParams={searchParams} />

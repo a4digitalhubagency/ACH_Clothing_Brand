@@ -73,7 +73,7 @@ export function StockBoard({ products }: { products: StockProduct[] }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
             transition={{ duration: DURATION.quick, ease: EASE }}
-            className="fixed inset-x-4 bottom-[calc(76px+env(safe-area-inset-bottom))] z-40 flex items-center gap-2.5 bg-ink px-4 py-3.5 text-[14px] text-sand sm:inset-x-auto sm:bottom-8 sm:left-1/2 sm:-translate-x-1/2"
+            className="fixed inset-x-4 bottom-[calc(76px+env(safe-area-inset-bottom))] z-40 flex items-center gap-2.5 bg-chocolate px-4 py-3.5 text-[14px] text-sand sm:inset-x-auto sm:bottom-8 sm:left-1/2 sm:-translate-x-1/2"
           >
             <span className="size-2 rounded-full bg-verdigris" aria-hidden />
             {toast}
@@ -129,7 +129,7 @@ function StockEditor({ product, onClose, onSaved }: { product: StockProduct | nu
     <AnimatePresence>
       {product && (
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
-          <motion.div className="absolute inset-0 bg-ink/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} aria-hidden />
+          <motion.div className="absolute inset-0 bg-chocolate/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} aria-hidden />
           <motion.div
             ref={ref}
             role="dialog"

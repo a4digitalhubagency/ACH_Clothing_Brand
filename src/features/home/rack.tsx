@@ -97,8 +97,8 @@ export function Rack({ products }: { products: Product[] }) {
         {/* The rail */}
         <div aria-hidden="true" className="absolute inset-x-[var(--gutter,24px)] top-[calc(var(--item)*0.035)] z-0">
           <div className="h-[5px] rounded-full bg-[linear-gradient(180deg,#eaeae8_0%,#adacaa_55%,#807f7c_100%)] shadow-[0_6px_14px_-6px_rgb(17_17_17/0.45)]" />
-          <div className="absolute -top-[18px] left-0 h-[40px] w-[3px] bg-ink/70" />
-          <div className="absolute -top-[18px] right-0 h-[40px] w-[3px] bg-ink/70" />
+          <div className="absolute -top-[18px] left-0 h-[40px] w-[3px] bg-chocolate/70" />
+          <div className="absolute -top-[18px] right-0 h-[40px] w-[3px] bg-chocolate/70" />
         </div>
 
         {/* Invisible sizer: gives the stage the height of one hanging garment plus room to grow. */}
@@ -175,7 +175,7 @@ export function Rack({ products }: { products: Product[] }) {
                       role="radio"
                       aria-checked={view === v}
                       onClick={() => setView(v)}
-                      className="eyebrow h-10 px-4 text-[10px] transition-colors aria-checked:bg-ink aria-checked:text-sand"
+                      className="eyebrow h-10 px-4 text-[10px] transition-colors aria-checked:bg-chocolate aria-checked:text-sand"
                     >
                       {v}
                     </button>
@@ -279,7 +279,7 @@ function RoundButton({ label, onClick, children }: { label: string; onClick: () 
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="grid size-11 place-items-center rounded-full border border-ink/15 transition-colors hover:border-ink hover:bg-ink hover:text-sand"
+      className="grid size-11 place-items-center rounded-full border border-ink/15 transition-colors hover:border-ink hover:bg-chocolate hover:text-sand"
     >
       {children}
     </button>

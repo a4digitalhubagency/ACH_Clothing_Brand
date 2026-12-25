@@ -174,7 +174,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       onClick={onClick}
       className={cn(
         "inline-flex h-10 min-w-11 items-center justify-center gap-2 border px-3.5 text-[13px] transition-colors duration-200",
-        on ? "border-ink bg-ink text-sand" : "border-ink/15 hover:border-ink",
+        on ? "border-ink bg-chocolate text-sand" : "border-ink/15 hover:border-ink",
       )}
     >
       {children}
