@@ -44,7 +44,7 @@ async function Orders({ searchParams }: Pick<PageProps<"/admin/orders">, "search
             defaultValue={q}
             placeholder="Code, name or email"
             aria-label="Search orders"
-            className="h-12 w-full border border-ink/15 bg-sand pl-10 pr-3 text-[16px] placeholder:text-stone/70 focus:border-ink focus:outline-none"
+            className="h-12 w-full border border-ink/15 bg-sand pl-10 pr-3 text-[16px] placeholder:text-stone/90 focus:border-ink focus:outline-none"
           />
         </Form>
         {/* Scrolls sideways on a phone rather than wrapping into a block. */}

@@ -142,7 +142,7 @@ function CategoryTab({ href, active, children }: { href: string; active: boolean
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className="inline-flex h-10 items-center border border-ink/15 px-4 text-[13px] transition-colors hover:border-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-sand"
+      className="inline-flex h-11 items-center border border-ink/15 px-4 text-[13px] transition-colors hover:border-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-sand"
     >
       {children}
     </Link>

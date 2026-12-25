@@ -96,14 +96,14 @@ function PaymentHandoff({ handoff }: { handoff: Handoff | null }) {
               {STEPS.map((s, i) => (
                 <li key={s} className="flex items-center gap-2 sm:gap-3">
                   {i > 0 && <span aria-hidden className="h-px w-3 bg-sand/20 sm:w-10" />}
-                  <span className={i === 0 ? "text-sand" : "text-mist/70"}>
+                  <span className={i === 0 ? "text-sand" : "text-mist/75"}>
                     <span className="mr-1.5 font-mono">{i + 1}</span>
                     {s}
                   </span>
                 </li>
               ))}
             </ol>
-            <p className="eyebrow mt-10 font-mono text-mist/70">{handoff.code}</p>
+            <p className="eyebrow mt-10 font-mono text-mist/75">{handoff.code}</p>
           </motion.div>
         </motion.div>
       )}

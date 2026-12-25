@@ -83,7 +83,7 @@ export function Hero() {
             <Link
               key={l.href}
               href={l.href}
-              className="eyebrow relative py-2 text-[11px] after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:bg-current after:transition-transform after:duration-500 after:ease-out-expo hover:after:origin-right hover:after:scale-x-0"
+              className="eyebrow tap-44 relative py-2 text-[11px] after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:bg-current after:transition-transform after:duration-500 after:ease-out-expo hover:after:origin-right hover:after:scale-x-0"
             >
               {l.label}
             </Link>

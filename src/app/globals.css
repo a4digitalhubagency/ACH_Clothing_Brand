@@ -91,6 +91,20 @@
   padding-inline: clamp(20px, 4.5vw, 64px);
 }
 
+/* A 44px-tall tap area around a small text link or button, without changing
+   its layout. Uses ::before (some links draw their underline with ::after). */
+@utility tap-44 {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset-inline: -6px;
+    top: 50%;
+    height: 44px;
+    translate: 0 -50%;
+  }
+}
+
 /* Small uppercase mono label used across the store */
 @utility eyebrow {
   font-family: var(--font-mono);

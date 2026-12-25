@@ -41,7 +41,7 @@ export function UnderlineLink({ href, children, className }: { href: string; chi
     <Link
       href={href}
       className={cn(
-        "eyebrow relative inline-block py-1.5 text-[10.5px] after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:bg-current after:transition-transform after:duration-500 after:ease-out-expo hover:after:origin-right hover:after:scale-x-0",
+        "eyebrow tap-44 relative inline-block py-1.5 text-[10.5px] after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:bg-current after:transition-transform after:duration-500 after:ease-out-expo hover:after:origin-right hover:after:scale-x-0",
         className,
       )}
     >

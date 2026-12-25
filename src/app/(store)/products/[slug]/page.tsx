@@ -72,8 +72,8 @@ async function ProductDetail({ params }: Pick<PageProps<"/products/[slug]">, "pa
       <ProductJsonLd product={product} category={category?.name} />
       <div className="container-page">
         <nav aria-label="Breadcrumb" className="eyebrow flex gap-2 py-6 text-[10px] text-stone">
-          <Link href="/" className="hover:text-ink">Home</Link>/
-          <Link href={`/shop/${product.category}`} className="hover:text-ink">{category?.name ?? "Shop"}</Link>/
+          <Link href="/" className="tap-44 hover:text-ink">Home</Link>/
+          <Link href={`/shop/${product.category}`} className="tap-44 hover:text-ink">{category?.name ?? "Shop"}</Link>/
           <span className="text-ink">{product.name}</span>
         </nav>
       </div>

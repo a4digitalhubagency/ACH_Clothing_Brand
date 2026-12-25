@@ -107,7 +107,7 @@ export function ShopFilters({ colours, resultCount }: { colours: Colour[]; resul
     <div className={cn("transition-opacity", pending && "opacity-60")} aria-busy={pending}>
       <div className="sticky top-[72px] z-20 -mx-5 flex items-center justify-between gap-3 border-y border-ink/10 bg-sand/95 px-5 py-3 backdrop-blur-sm sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:py-4 sm:backdrop-blur-none">
         <div className="flex min-w-0 items-center gap-3 sm:gap-5">
-          <button onClick={() => setSheetOpen(true)} className="inline-flex h-10 items-center gap-2 border border-ink/15 px-4 text-[13px] lg:hidden">
+          <button onClick={() => setSheetOpen(true)} className="inline-flex h-11 items-center gap-2 border border-ink/15 px-4 text-[13px] lg:hidden">
             <span className="sm:hidden">Filter & sort</span>
             <span className="hidden sm:inline">Filter</span>
             {activeCount > 0 && <span className="font-mono text-[11px]">({activeCount})</span>}

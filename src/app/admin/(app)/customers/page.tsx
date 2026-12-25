@@ -40,7 +40,7 @@ async function Customers({ searchParams }: Pick<PageProps<"/admin/customers">, "
           defaultValue={q}
           placeholder="Name, email or phone"
           aria-label="Search customers"
-          className="h-12 w-full border border-ink/15 bg-sand pl-10 pr-3 text-[16px] placeholder:text-stone/70 focus:border-ink focus:outline-none"
+          className="h-12 w-full border border-ink/15 bg-sand pl-10 pr-3 text-[16px] placeholder:text-stone/90 focus:border-ink focus:outline-none"
         />
       </Form>
 

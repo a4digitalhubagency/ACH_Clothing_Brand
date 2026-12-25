@@ -94,7 +94,7 @@ export function ProductPurchase({ product, destinations }: { product: Product; d
             {variant && variant.stock > 0 && variant.stock <= 3 && <span className="text-verdigris-deep"> · Only {variant.stock} left</span>}
             {nudge && !size && <span className="text-danger"> · Choose a size first</span>}
           </span>
-          <button onClick={() => setInfo("size")} className="text-stone underline underline-offset-4 hover:text-ink">
+          <button onClick={() => setInfo("size")} className="tap-44 text-stone underline underline-offset-4 hover:text-ink">
             Size guide
           </button>
         </div>
