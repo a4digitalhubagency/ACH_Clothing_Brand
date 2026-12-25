@@ -4,6 +4,7 @@ import { Hero } from "@/features/home/hero";
 import { Manifesto } from "@/features/home/manifesto";
 import { Rack } from "@/features/home/rack";
 import { Services } from "@/features/home/services";
+import { StockingUp } from "@/features/home/stocking-up";
 import { TechDrawing } from "@/features/home/tech-drawing";
 import { TilePair, type Tile } from "@/features/home/tiles";
 
@@ -31,7 +32,7 @@ export default async function HomePage() {
   // is the whole shop.
   const stocked = categories.filter((c) => products.some((p) => p.category === c.slug));
   const flat = products.find((p) => p.slug !== newIn[0]?.slug && p.slug !== newIn[1]?.slug) ?? products[0];
-  const categoryTiles: Tile[] = [
+  const categoryTiles: Tile[] = !flat ? [] : [
     ...stocked.slice(0, 1).map((c): Tile => ({
       href: `/shop/${c.slug}`,
       title: c.name,
@@ -47,14 +48,16 @@ export default async function HomePage() {
     <>
       <Hero />
 
+      {products.length === 0 && <StockingUp id="stocking-title" />}
+
       {newTiles.length === 2 && (
         <section id="new-in" aria-labelledby="new-title" className="scroll-mt-[72px] bg-sand pt-24 lg:pt-32">
-          <SectionHead id="new-title" kicker="New in" title="The Cactus Issue" className="mb-14" />
+          <SectionHead id="new-title" kicker="New in" title="Just landed" className="mb-14" />
           <TilePair tiles={newTiles as [Tile, Tile]} />
         </section>
       )}
 
-      <Rack products={products} />
+      {products.length > 0 && <Rack products={products} />}
 
       {featured && <TechDrawing product={featured} />}
 

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { ArrowRight, ButtonLink } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/reveal";
+import { StockingUp } from "@/features/home/stocking-up";
 import { CURRENCIES, type Currency } from "@/lib/money";
 
 import { filterProducts, getColours, SORTS } from "../queries";
@@ -37,14 +38,17 @@ export async function ShopView({ category, searchParams }: { category?: Category
         </nav>
         <div className="flex flex-wrap items-end justify-between gap-6 sm:gap-8">
           <h1 className="display text-[clamp(56px,9vw,140px)]">{meta?.name ?? "Shop all"}</h1>
-          <nav aria-label="Categories" className="flex gap-2">
-            <CategoryTab href="/shop" active={!category}>All</CategoryTab>
-            {categories.map((c) => (
-              <CategoryTab key={c.slug} href={`/shop/${c.slug}`} active={category === c.slug}>
-                {c.name}
-              </CategoryTab>
-            ))}
-          </nav>
+          {/* Nothing stocked yet: no tabs to choose between. */}
+          {catalog.length > 0 && (
+            <nav aria-label="Categories" className="flex gap-2">
+              <CategoryTab href="/shop" active={!category}>All</CategoryTab>
+              {categories.map((c) => (
+                <CategoryTab key={c.slug} href={`/shop/${c.slug}`} active={category === c.slug}>
+                  {c.name}
+                </CategoryTab>
+              ))}
+            </nav>
+          )}
         </div>
         {meta && <p className="mt-4 max-w-md text-[15px] text-stone">{meta.blurb}</p>}
       </header>
@@ -95,7 +99,13 @@ async function Results({ category, searchParams }: { category?: CategorySlug; se
         </div>
         </>
       ) : (
-        <EmptyState filtered={filtered && !categoryEmpty} category={category} />
+        catalog.length === 0 ? (
+          <div className="mt-10">
+            <StockingUp id="shop-stocking-title" boxed />
+          </div>
+        ) : (
+          <EmptyState filtered={filtered && !categoryEmpty} category={category} />
+        )
       )}
     </>
   );

@@ -36,7 +36,7 @@ export function SiteFooter() {
   return (
     <footer className="relative overflow-hidden bg-ink text-sand">
       <div className="container-page grid gap-14 pb-10 pt-20 lg:grid-cols-[1.2fr_2fr] lg:gap-24 lg:pt-28">
-        <div className="flex flex-col gap-6">
+        <div id="list" className="flex scroll-mt-24 flex-col gap-6">
           <p className="eyebrow text-mist">The list</p>
           <h2 className="display text-[clamp(36px,4vw,56px)]">First word on the next drop.</h2>
           <NewsletterForm />

@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { subscribe } from "./actions";
 
@@ -13,6 +13,8 @@ type Status = "idle" | "loading" | "done" | "error";
 export function NewsletterForm() {
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
+  // Unique ids: the form can appear twice on a page (an empty home, and the footer).
+  const id = useId();
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -46,20 +48,20 @@ export function NewsletterForm() {
         ) : (
           <motion.form key="form" exit={{ opacity: 0 }} onSubmit={onSubmit} noValidate className="flex flex-col gap-2">
             <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] size-px opacity-0" />
-            <label htmlFor="nl-email" className="text-[13px] text-mist">
+            <label htmlFor={`${id}-email`} className="text-[13px] text-mist">
               Email address
             </label>
             <div
               className={`flex border-b transition-colors ${status === "error" ? "border-[#e2766e]" : "border-sand/30 focus-within:border-sand"}`}
             >
               <input
-                id="nl-email"
+                id={`${id}-email`}
                 name="email"
                 type="email"
                 autoComplete="email"
                 placeholder="you@example.com"
                 aria-invalid={status === "error"}
-                aria-describedby={status === "error" ? "nl-error" : "nl-hint"}
+                aria-describedby={status === "error" ? `${id}-error` : `${id}-hint`}
                 onChange={() => status === "error" && setStatus("idle")}
                 className="min-w-0 flex-1 bg-transparent py-4 text-[16px] text-sand placeholder:text-sand/30 focus:outline-none"
               />
@@ -72,11 +74,11 @@ export function NewsletterForm() {
               </button>
             </div>
             {status === "error" ? (
-              <p id="nl-error" className="text-[12px] text-[#f0a49e]">
+              <p id={`${id}-error`} className="text-[12px] text-[#f0a49e]">
                 {error}
               </p>
             ) : (
-              <p id="nl-hint" className="text-[12px] text-mist">
+              <p id={`${id}-hint`} className="text-[12px] text-mist">
                 One email per drop. Unsubscribe anytime.
               </p>
             )}
