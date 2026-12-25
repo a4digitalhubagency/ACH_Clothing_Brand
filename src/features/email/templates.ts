@@ -9,10 +9,11 @@ import { formatMoney, type Currency } from "@/lib/money";
 
 export type Email = { subject: string; html: string; text: string };
 
-const INK = "#111111";
-const SAND = "#f7f5f0";
-const SAND_2 = "#eeebe4";
-const STONE = "#5e5c58";
+const INK = "#171513";
+const SAND = "#e9ddc9";
+const SAND_2 = "#dfd2bf";
+const STONE = "#605b53";
+const COPPER = "#8d4726";
 const SERIF = "'Instrument Serif', Georgia, 'Times New Roman', serif";
 const SANS = "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif";
 const MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace";
@@ -23,7 +24,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 
 function layout({ preheader, title, body, cta }: { preheader: string; title: string; body: string; cta?: { href: string; label: string } }) {
   const button = cta
-    ? `<tr><td style="padding:8px 0 32px"><a href="${esc(cta.href)}" style="display:inline-block;background:${INK};color:${SAND};font:500 15px ${SANS};text-decoration:none;padding:16px 28px">${esc(cta.label)} &rarr;</a></td></tr>`
+    ? `<tr><td style="padding:8px 0 32px"><a href="${esc(cta.href)}" style="display:inline-block;background:${COPPER};color:${SAND};font:500 15px ${SANS};text-decoration:none;padding:16px 28px">${esc(cta.label)} &rarr;</a></td></tr>`
     : "";
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light">
@@ -36,7 +37,7 @@ function layout({ preheader, title, body, cta }: { preheader: string; title: str
 <tr><td style="font:400 40px/1.05 ${SERIF};padding-bottom:20px">${esc(title)}</td></tr>
 <tr><td style="font:400 15px/1.6 ${SANS};color:${INK}">${body}</td></tr>
 ${button}
-<tr><td style="border-top:1px solid rgba(17,17,17,.12);padding-top:20px;font:400 12px/1.6 ${SANS};color:${STONE}">ACH<br>Reply to this email and a person answers.</td></tr>
+<tr><td style="border-top:1px solid rgba(23,21,19,.12);padding-top:20px;font:400 12px/1.6 ${SANS};color:${STONE}">ACH<br>Reply to this email and a person answers.</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -74,8 +75,8 @@ function receipt(o: OrderForEmail) {
     .join("");
   const line = (label: string, value: string, strong = false) =>
     `<tr><td style="padding:4px 0;font:${strong ? 500 : 400} ${strong ? 16 : 14}px ${SANS};color:${strong ? INK : STONE}">${label}</td><td align="right" style="padding:4px 0;font:${strong ? 500 : 400} ${strong ? 16 : 13}px ${MONO}">${value}</td></tr>`;
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid rgba(17,17,17,.12);margin:8px 0 24px">${rows}</table>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid rgba(17,17,17,.12);padding-top:12px;margin-bottom:28px">
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid rgba(23,21,19,.12);margin:8px 0 24px">${rows}</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid rgba(23,21,19,.12);padding-top:12px;margin-bottom:28px">
 ${line("Subtotal", m(o.subtotal))}${o.discount ? line("Discount", `&minus;${m(o.discount)}`) : ""}${line("Shipping", m(o.shippingTotal))}${o.taxTotal ? line(esc(o.taxLabel ?? "Tax"), m(o.taxTotal)) : ""}${line("Total paid", `${o.currency} ${m(o.total)}`, true)}
 </table>
 <p style="margin:0 0 4px;font:500 11px ${MONO};letter-spacing:.2em;text-transform:uppercase;color:${STONE}">Delivering to</p>
