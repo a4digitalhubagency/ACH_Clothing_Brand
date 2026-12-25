@@ -6,13 +6,18 @@ type Variant = "solid" | "outline" | "light" | "ghost-light" | "link";
 type Size = "md" | "lg";
 
 const base =
-  "group/btn relative inline-flex items-center justify-center gap-3 overflow-hidden font-medium tracking-[0.01em] transition-[background-color,color,border-color,transform] duration-300 ease-out-expo active:scale-[0.985] disabled:pointer-events-none disabled:opacity-100";
+  "group/btn relative isolate inline-flex items-center justify-center gap-3 overflow-hidden font-medium tracking-[0.01em] transition-[background-color,color,border-color,transform] duration-300 ease-out-expo active:scale-[0.985] disabled:pointer-events-none disabled:opacity-100";
+
+// A fill that sweeps in from the left on hover, and on press for touch:
+// transform only, under the label.
+const sweep =
+  "before:absolute before:inset-0 before:-z-10 before:origin-left before:scale-x-0 before:transition-transform before:duration-500 before:ease-out-expo hover:before:scale-x-100 active:before:scale-x-100";
 
 const variants: Record<Variant, string> = {
-  solid: "bg-ink text-sand hover:bg-ink-3 disabled:bg-stone/60",
-  outline: "border border-ink/25 text-ink hover:border-ink disabled:text-stone",
-  light: "bg-sand text-ink hover:bg-white",
-  "ghost-light": "border border-sand/25 text-sand hover:border-sand",
+  solid: `bg-verdigris-deep text-sand before:bg-chocolate disabled:bg-stone/60 ${sweep}`,
+  outline: `border border-ink/25 text-ink before:bg-ink hover:border-ink hover:text-sand active:text-sand disabled:text-stone ${sweep}`,
+  light: `bg-sand text-ink before:bg-white ${sweep}`,
+  "ghost-light": `border border-sand/25 text-sand before:bg-sand hover:border-sand hover:text-ink active:text-ink ${sweep}`,
   link: "px-0! h-auto! text-current underline decoration-current/30 underline-offset-[6px] hover:decoration-current",
 };
 
