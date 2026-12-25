@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { useCart } from "@/features/cart/cart-context";
+import { flyToBag } from "@/features/cart/fly-to-bag";
 import { Price } from "@/features/currency/currency-context";
 import { cn } from "@/lib/cn";
 
@@ -61,9 +62,12 @@ export function ProductCard({
                 <button
                   key={v.sku}
                   disabled={v.stock === 0}
-                  onClick={() => {
-                    add({ sku: v.sku, slug: product.slug, size: v.size, qty: 1 });
-                    open();
+                  onClick={(e) => {
+                    const card = e.currentTarget.closest("article");
+                    void flyToBag({ image: card?.querySelector("img") ?? null, from: e.currentTarget }).then(() => {
+                      add({ sku: v.sku, slug: product.slug, size: v.size, qty: 1 });
+                      setTimeout(open, 260);
+                    });
                   }}
                   aria-label={`Add ${product.name}, size ${v.size}, to bag`}
                   className="h-9 border border-ink/15 text-[12px] transition-colors hover:border-ink hover:bg-ink hover:text-sand disabled:text-ink/25 disabled:line-through"

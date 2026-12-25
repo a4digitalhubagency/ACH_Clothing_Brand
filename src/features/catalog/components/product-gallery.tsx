@@ -19,7 +19,7 @@ export function ProductGallery({ images, name }: { images: ProductImage[]; name:
   return (
     <>
       {/* Mobile: swipe carousel with snap */}
-      <div className="relative lg:hidden">
+      <div className="relative lg:hidden" data-fly-source>
         <div
           ref={track}
           onScroll={(e) => setActive(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
@@ -47,7 +47,7 @@ export function ProductGallery({ images, name }: { images: ProductImage[]; name:
 
       {/* Desktop: editorial stack, first image full width, and an unpaired last one too. Left lazy: phones hide
           this grid, and a lazy image under display:none is never fetched. */}
-      <div className="hidden grid-cols-2 gap-2 lg:grid">
+      <div className="hidden grid-cols-2 gap-2 lg:grid" data-fly-source>
         {images.map((img, i) => (
           <button
             key={img.src}

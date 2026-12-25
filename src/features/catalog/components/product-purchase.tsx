@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { CheckIcon, PlusIcon, TruckIcon } from "@/components/ui/icons";
 import { useCart } from "@/features/cart/cart-context";
+import { flyToBag, visibleImage } from "@/features/cart/fly-to-bag";
 import { OnlyIn, Price, useCurrency } from "@/features/currency/currency-context";
 import { cn } from "@/lib/cn";
 
@@ -45,21 +46,26 @@ export function ProductPurchase({ product, destinations }: { product: Product; d
     return () => io.disconnect();
   }, []);
 
-  function addToBag(thenCheckout = false) {
+  function addToBag(thenCheckout = false, from?: Element | null) {
     if (!variant) {
       setNudge(true);
       setTimeout(() => setNudge(false), 2500);
       document.getElementById("size-picker")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
-    add({ sku: variant.sku, slug: product.slug, size: variant.size, qty: 1 });
+    const line = { sku: variant.sku, slug: product.slug, size: variant.size, qty: 1 };
     if (thenCheckout) {
+      add(line);
       router.push("/checkout");
       return;
     }
     setState("added");
-    open();
     setTimeout(() => setState("idle"), 2200);
+    // The piece flies into the bag; it's counted as it lands, then the bag opens.
+    void flyToBag({ image: visibleImage(), from }).then(() => {
+      add(line);
+      setTimeout(open, 260);
+    });
   }
 
   const label = { idle: size ? "Add to bag" : "Select a size", added: "Added to bag" }[state];
@@ -139,7 +145,7 @@ export function ProductPurchase({ product, destinations }: { product: Product; d
           </Button>
         ) : (
           <>
-            <Button size="lg" onClick={() => addToBag()} className={cn("w-full", state === "added" && "bg-verdigris-deep hover:bg-verdigris-deep")}>
+            <Button size="lg" onClick={(e) => addToBag(false, e.currentTarget)} className={cn("w-full", state === "added" && "bg-verdigris-deep hover:bg-verdigris-deep")}>
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span
                   key={label}
@@ -207,7 +213,7 @@ export function ProductPurchase({ product, destinations }: { product: Product; d
               <p className="truncate text-[14px] font-medium">{product.name}</p>
               <Price price={product.price} className="font-mono text-[13px] text-stone" />
             </div>
-            <Button onClick={() => addToBag()}>
+            <Button onClick={(e) => addToBag(false, e.currentTarget)}>
               {size ? (state === "added" ? "Added" : "Add to bag") : "Select size"}
             </Button>
           </motion.div>

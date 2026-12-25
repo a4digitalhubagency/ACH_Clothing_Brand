@@ -72,6 +72,7 @@ export function SiteHeader() {
             <button
               onClick={open}
               aria-label={`Open bag, ${count} ${count === 1 ? "item" : "items"}`}
+              data-bag-target
               className="relative inline-flex size-11 lg:-mr-2 items-center justify-center"
             >
               <BagIcon />
