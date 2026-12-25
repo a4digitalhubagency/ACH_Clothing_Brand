@@ -10,6 +10,7 @@ import { CheckIcon } from "@/components/ui/icons";
 import { useCart } from "@/features/cart/cart-context";
 import { payForOrder, requestOrderLink } from "@/features/orders/actions";
 import { cn } from "@/lib/cn";
+import { CONTACT_EMAIL } from "@/lib/market";
 import { DURATION, EASE, SPRING } from "@/lib/motion";
 import { usePaymentHandoff } from "@/features/payments/handoff";
 
@@ -53,7 +54,7 @@ export function OrderView({ order, notice }: { order: OrderViewModel; notice?: N
   // Back from the payment page but the webhook hasn't landed yet: say so and
   // watch for it, rather than show "pay" to someone who just paid.
   const confirming = pending && notice === "returned";
-  const tries = useConfirmPolling(confirming);
+  const waited = useConfirmPolling(confirming);
   const expired = order.status === "CANCELLED" || (pending && remaining === 0 && !confirming);
 
   return (
@@ -71,15 +72,16 @@ export function OrderView({ order, notice }: { order: OrderViewModel; notice?: N
             animate={{ opacity: 1, y: 0 }}
             className="border-l-2 border-[#e2766e] bg-white/5 px-5 py-4 text-[14px]"
           >
-            That payment didn’t go through and nothing was charged. Your pieces are still held, so try again or use another card.
+            That payment didn’t go through and nothing was charged. Your pieces are still held, so try again or use another way to pay.{" "}
+            <MoneyLeftHelp code={order.code} />
           </motion.p>
         )}
 
-        <Headline order={order} remaining={remaining} expired={expired} confirming={confirming} waitedLong={tries >= MAX_POLLS} />
+        <Headline order={order} remaining={remaining} expired={expired} confirming={confirming} waited={waited} />
 
         {pending && !expired && !confirming && <PayButton code={order.code} total={order.total} />}
 
-        {!expired && order.status !== "REFUNDED" && <Timeline step={STEP_OF[order.status] ?? 0} reaching={confirming} />}
+        {!expired && order.status !== "REFUNDED" && <Timeline step={STEP_OF[order.status] ?? 0} reaching={confirming && waited < POLL_FOR_MS} />}
 
         <Items order={order} />
 
@@ -113,7 +115,11 @@ export function OrderView({ order, notice }: { order: OrderViewModel; notice?: N
 
         <div className="flex flex-col gap-4 border-t border-sand/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-sm text-[13px] text-mist">
-            Questions about this order? Write to us and quote <span className="font-mono text-sand">{order.code}</span>. A person replies.
+            Questions about this order?{" "}
+            <a href={helpMail(order.code, "Question about order")} className="text-sand underline decoration-sand/30 underline-offset-4 hover:decoration-sand">
+              Write to us
+            </a>{" "}
+            and quote <span className="font-mono text-sand">{order.code}</span>. A person replies.
           </p>
           {expired ? <RebuildBag lines={order.lines} /> : (
             <ButtonLink href="/shop" variant="ghost-light" className="self-start">
@@ -131,13 +137,14 @@ function Headline({
   remaining,
   expired,
   confirming,
-  waitedLong,
+  waited,
 }: {
   order: OrderViewModel;
   remaining: number | null;
   expired: boolean;
   confirming: boolean;
-  waitedLong: boolean;
+  /** How long this page has been waiting for the payment to confirm, in ms. */
+  waited: number;
 }) {
   const reduce = useReducedMotion();
   let eyebrow: React.ReactNode;
@@ -145,15 +152,32 @@ function Headline({
   let body: React.ReactNode;
 
   if (confirming) {
-    eyebrow = (
-      <>
-        <span className="size-3 animate-spin rounded-full border-[1.5px] border-verdigris/30 border-t-verdigris" /> Confirming payment
-      </>
-    );
-    title = waitedLong ? "Almost there." : "Confirming your payment…";
-    body = waitedLong
-      ? "Our payment partner hasn’t confirmed it yet. If you were charged, this page updates by itself. There’s no need to pay again."
-      : "This takes a few seconds. Stay here; the page updates the moment it clears.";
+    // Still checking: a spinner. Past the window it has stopped, so no spinner.
+    eyebrow =
+      waited >= POLL_FOR_MS ? (
+        "Awaiting confirmation"
+      ) : (
+        <>
+          <span className="size-3 animate-spin rounded-full border-[1.5px] border-verdigris/30 border-t-verdigris" /> Confirming payment
+        </>
+      );
+    // The words follow the wait: cards clear in seconds, bank transfers can
+    // take minutes, and past ten minutes the email is the better messenger.
+    if (waited >= POLL_FOR_MS) {
+      title = "We’ll take it from here.";
+      body = (
+        <>
+          Your payment hasn’t been confirmed yet. You can close this page: the moment it lands, your receipt goes to{" "}
+          <span className="text-sand">{order.email}</span>. Please don’t pay again. <MoneyLeftHelp code={order.code} />
+        </>
+      );
+    } else if (waited >= 30_000) {
+      title = "Still confirming.";
+      body = "Bank transfers can take a few minutes to arrive. If you’ve paid, please don’t pay again; this page updates by itself.";
+    } else {
+      title = "Confirming your payment…";
+      body = "This takes a few seconds. Stay here; the page updates the moment it clears.";
+    }
   } else if (expired) {
     eyebrow = "Hold ended";
     title = "These pieces went back on the rail.";
@@ -485,21 +509,55 @@ export function OrderLinkForm({ code }: { code: string }) {
   );
 }
 
-const MAX_POLLS = 15;
+/** How long to keep checking; a bank transfer can take minutes to clear. */
+const POLL_FOR_MS = 10 * 60_000;
 
-/** Re-reads the order every two seconds while a payment is being confirmed. */
+/** Quick at first (cards), then easing off: every 2s, then 5s, then 15s. */
+const pollDelay = (waited: number) => (waited < 30_000 ? 2000 : waited < 120_000 ? 5000 : 15_000);
+
+/**
+ * Re-reads the order while a payment is being confirmed, for up to ten
+ * minutes. Pauses in a hidden tab and checks again the moment it's back.
+ * Returns how long it has waited.
+ */
 function useConfirmPolling(active: boolean) {
   const router = useRouter();
-  const [tries, setTries] = useState(0);
+  const [waited, setWaited] = useState(0);
   useEffect(() => {
-    if (!active || tries >= MAX_POLLS) return;
-    const id = setTimeout(() => {
+    if (!active) return;
+    const start = Date.now();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const check = () => {
+      if (document.hidden) return; // resumes on visibilitychange
+      const ms = Date.now() - start;
+      setWaited(ms);
       router.refresh();
-      setTries((n) => n + 1);
-    }, 2000);
-    return () => clearTimeout(id);
-  }, [active, tries, router]);
-  return tries;
+      if (ms < POLL_FOR_MS) timer = setTimeout(check, pollDelay(ms));
+    };
+    const onVisible = () => {
+      if (document.hidden) return;
+      clearTimeout(timer);
+      check();
+    };
+    timer = setTimeout(check, pollDelay(0));
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [active, router]);
+  return waited;
+}
+
+const helpMail = (code: string, subject: string) => `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`${subject} ${code}`)}`;
+
+/** One tap to a person, with the order code already in the subject. */
+function MoneyLeftHelp({ code }: { code: string }) {
+  return (
+    <a href={helpMail(code, "Payment for order")} className="text-sand underline decoration-sand/30 underline-offset-4 hover:decoration-sand">
+      Money left your account?
+    </a>
+  );
 }
 
 /** Seconds left until `until`, ticking each second; null before mount or without a deadline. */
