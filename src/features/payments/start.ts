@@ -4,8 +4,9 @@ import { absolute } from "@/features/email/templates";
 import { db } from "@/lib/db";
 
 import { activeProvider } from "./provider";
+import type { PaymentProvider } from "./types";
 
-export type StartResult = { ok: true; url: string } | { ok: false; error: string };
+export type StartResult = { ok: true; url: string; processor: PaymentProvider["id"] } | { ok: false; error: string };
 
 /** Opens a payment session for an order that's still waiting, and records the attempt. */
 export async function startPayment(orderId: string): Promise<StartResult> {
@@ -27,7 +28,7 @@ export async function startPayment(orderId: string): Promise<StartResult> {
     await db.payment.create({
       data: { orderId: order.id, provider: provider.id, providerRef: session.ref, amount: order.total, currency: order.currency },
     });
-    return { ok: true, url: session.url };
+    return { ok: true, url: session.url, processor: provider.id };
   } catch (e) {
     console.error("[payments] could not open a session", e);
     return { ok: false, error: "We couldn’t open the payment page. Your pieces are still held — try again in a moment." };

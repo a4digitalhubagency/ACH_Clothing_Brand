@@ -419,7 +419,7 @@ function PayButton({ code, total }: { code: string; total: string }) {
           start(async () => {
             setError(undefined);
             const res = await payForOrder(code);
-            if (res.ok) handoff.go({ url: res.url, amount: total, code });
+            if (res.ok) handoff.go({ url: res.url, amount: total, code, processor: res.processor });
             else setError(res.error);
           })
         }

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { env } from "@/lib/env";
-import type { Currency } from "@/lib/money";
+import { CURRENCIES, type Currency } from "@/lib/money";
 
 import { bachsProvider } from "./bachs-provider";
 import { stripeProvider } from "./stripe-provider";
@@ -34,6 +34,14 @@ function nairaProvider(): PaymentProvider | null {
 /** The provider an order in this currency pays through. */
 export function activeProvider(currency?: Currency): PaymentProvider | null {
   return (currency === "NGN" && nairaProvider()) || mainProvider();
+}
+
+/** The processor each currency pays through, for checkout to name before Pay. */
+export function processorsByCurrency(): Partial<Record<Currency, PaymentProvider["id"]>> {
+  return Object.fromEntries(CURRENCIES.flatMap((c) => {
+    const p = activeProvider(c);
+    return p ? [[c, p.id]] : [];
+  }));
 }
 
 /** A provider by id, for webhooks; only ones checkout can use are accepted. */

@@ -6,6 +6,7 @@ import { getCustomer } from "@/features/account/auth";
 import { getCheckoutAccount } from "@/features/account/queries";
 import { CheckoutForm, CheckoutSkeleton } from "@/features/checkout/checkout-form";
 import { getDestinations } from "@/features/checkout/shipping";
+import { processorsByCurrency } from "@/features/payments/provider";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
 
@@ -30,5 +31,5 @@ export default function CheckoutPage() {
 async function Checkout() {
   const [destinations, customer] = await Promise.all([getDestinations(), getCustomer()]);
   const account = customer ? await getCheckoutAccount(customer.id) : null;
-  return <CheckoutForm destinations={destinations} account={account} />;
+  return <CheckoutForm destinations={destinations} account={account} processors={processorsByCurrency()} />;
 }

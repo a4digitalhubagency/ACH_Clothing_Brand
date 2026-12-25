@@ -5,13 +5,14 @@ import { z } from "zod";
 
 import { enqueue, flushSoon } from "@/features/email/outbox";
 import { absolute, orderLink } from "@/features/email/templates";
+import type { ProcessorId } from "@/features/payments/processors";
 import { startPayment } from "@/features/payments/start";
 import { db } from "@/lib/db";
 
 import { newAccessToken, orderCookie, tokenMatches } from "./tokens";
 
 /** The order page's Pay button. Only the browser that holds the order can use it. */
-export async function payForOrder(code: string): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+export async function payForOrder(code: string): Promise<{ ok: true; url: string; processor: ProcessorId } | { ok: false; error: string }> {
   const order = await db.order.findUnique({ where: { code }, select: { id: true, accessTokenHash: true, linkTokenHash: true } });
   const jar = await cookies();
   const secret = jar.get(orderCookie(code).name)?.value;
@@ -20,7 +21,7 @@ export async function payForOrder(code: string): Promise<{ ok: true; url: string
   const res = await startPayment(order.id);
   if (!res.ok) return { ok: false, error: res.error };
   // The page leaves itself, after showing the hand-off.
-  return { ok: true, url: res.url };
+  return { ok: true, url: res.url, processor: res.processor };
 }
 
 /**

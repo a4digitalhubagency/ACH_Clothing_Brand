@@ -24,6 +24,7 @@ import { placeOrder, type Shortage } from "./actions";
 import type { Destination } from "./shipping";
 import { EASE } from "@/lib/motion";
 import { usePaymentHandoff } from "@/features/payments/handoff";
+import { PROCESSORS, type ProcessorId } from "@/features/payments/processors";
 import { findProvince, PROVINCES, salesTax } from "@/lib/tax";
 
 // One page, four short sections, nothing asked twice. Guests are first-class:
@@ -121,7 +122,16 @@ const fromAddress = (a: SavedAddress, email: string): Partial<Details> => ({
   country: a.countryCode,
 });
 
-export function CheckoutForm({ destinations, account }: { destinations: Destination[]; account: CheckoutAccount | null }) {
+export function CheckoutForm({
+  destinations,
+  account,
+  processors,
+}: {
+  destinations: Destination[];
+  account: CheckoutAccount | null;
+  /** Who takes the payment in each currency (Stripe, or Bachs for naira). */
+  processors: Processors;
+}) {
   const isClient = useIsClient();
   const cart = useCart();
   const savedRaw = useStored(SAVED);
@@ -139,7 +149,7 @@ export function CheckoutForm({ destinations, account }: { destinations: Destinat
   return (
     <>
       {handoff.overlay}
-      {cart.lines.length === 0 ? <EmptyBag /> : <Checkout destinations={destinations} saved={saved} account={account} addresses={addresses} onPay={handoff.go} />}
+      {cart.lines.length === 0 ? <EmptyBag /> : <Checkout destinations={destinations} saved={saved} account={account} addresses={addresses} processors={processors} onPay={handoff.go} />}
     </>
   );
 }
@@ -149,12 +159,14 @@ function Checkout({
   saved: initial,
   account,
   addresses,
+  processors,
   onPay,
 }: {
   destinations: Destination[];
   saved: Partial<Details> | null;
   account: CheckoutAccount | null;
   addresses: SavedAddress[];
+  processors: Processors;
   onPay: ReturnType<typeof usePaymentHandoff>["go"];
 }) {
   const cart = useCart();
@@ -311,7 +323,7 @@ function Checkout({
       const amount = format(total);
       cart.clear();
       // A hosted payment page is a full navigation; the order page is ours.
-      if (res.payUrl) onPay({ url: res.payUrl, amount, code: res.code });
+      if (res.payUrl) onPay({ url: res.payUrl, amount, code: res.code, processor: res.processor });
       else router.push(`/order/${res.code}`);
     });
   }
@@ -647,15 +659,7 @@ function Checkout({
         </Section>
 
         <Section n="04" title="Payment" delay={0.18}>
-          <div className="flex items-start gap-3 text-[14px]">
-            <LockIcon className="mt-0.5 size-4 shrink-0 text-stone" />
-            <div className="space-y-1">
-              <p className="font-medium">Pay on our partner’s secure page</p>
-              <p className="text-stone">
-                Card, bank transfer or wallet. We hold your pieces for 30 minutes while you pay, and you come straight back here after.
-              </p>
-            </div>
-          </div>
+          <PaymentPartner processor={processors[currency]} />
           {!account && <Check label="Save my details on this device for next time" checked={remember} onChange={(e) => setRemember(e.target.checked)} />}
         </Section>
 
@@ -786,5 +790,56 @@ export function CheckoutSkeleton() {
       </div>
       <div className="hidden h-96 bg-sand-2/60 lg:block" />
     </div>
+  );
+}
+
+type Processors = Partial<Record<Currency, ProcessorId>>;
+
+/**
+ * Before Pay: who takes the money and how, so nothing about the next page is
+ * a surprise. The methods follow the currency (naira can mean Bachs, with
+ * bank transfer).
+ */
+function PaymentPartner({ processor }: { processor?: ProcessorId }) {
+  const info = processor ? PROCESSORS[processor] : null;
+  return (
+    <div className="flex flex-col gap-4">
+      {info && (
+        <ul aria-label="Ways to pay" className="flex flex-wrap gap-2">
+          {info.methods.map((m) => (
+            <li key={m} className="inline-flex h-8 items-center gap-2 border border-ink/15 px-3 text-[12px] font-medium">
+              {m === "Bank transfer" ? <BankIcon className="size-3.5 text-stone" /> : m === "Card" ? <CardIcon className="size-3.5 text-stone" /> : null}
+              {m}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex items-start gap-3 text-[14px]">
+        <LockIcon className="mt-0.5 size-4 shrink-0 text-stone" />
+        <div className="space-y-1">
+          <p className="font-medium">{info ? `Secure payment by ${info.name}` : "Pay on our partner’s secure page"}</p>
+          <p className="text-stone">
+            Card details never touch our servers. We hold your pieces for 30 minutes while you pay, and you come straight back here after.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CardIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" className={className} aria-hidden>
+      <rect x="2.5" y="4.5" width="15" height="11" rx="1" />
+      <path d="M2.5 8h15M5.5 12.5h3" />
+    </svg>
+  );
+}
+
+function BankIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" className={className} aria-hidden>
+      <path d="M2.5 7.5 10 3l7.5 4.5M4 8.5v6M8 8.5v6M12 8.5v6M16 8.5v6M2.5 16.5h15" />
+    </svg>
   );
 }

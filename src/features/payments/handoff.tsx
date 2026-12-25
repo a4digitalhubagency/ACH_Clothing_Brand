@@ -7,10 +7,14 @@ import { createPortal } from "react-dom";
 import { LockIcon } from "@/components/ui/icons";
 import { DURATION, EASE } from "@/lib/motion";
 
+import { PROCESSORS, type ProcessorId } from "./processors";
+
 /** How long the hand-off holds before leaving, so it reads as a moment rather than a flash. */
 const HOLD_MS = 700;
 
-type Handoff = { url: string; amount: string; code: string };
+type Handoff = { url: string; amount: string; code: string; processor?: ProcessorId };
+
+const STEPS = ["Pay", "Come back", "Confirmed"] as const;
 
 /**
  * Leaving the store for the payment partner. Instead of the page freezing and
@@ -81,11 +85,25 @@ function PaymentHandoff({ handoff }: { handoff: Handoff | null }) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.12, duration: DURATION.base, ease: EASE }}
           >
-            <p className="display mt-8 text-[clamp(30px,6vw,44px)] leading-none">Taking you to secure payment</p>
+            <p className="display mt-8 text-[clamp(30px,6vw,44px)] leading-none">
+              Taking you to {handoff.processor ? PROCESSORS[handoff.processor].name : "secure payment"}
+            </p>
             <p className="mt-4 text-[14px] text-mist">
               <span className="text-sand">{handoff.amount}</span> · your pieces stay held while you pay
             </p>
-            <p className="eyebrow mt-8 font-mono text-mist/70">{handoff.code}</p>
+            {/* Where this goes next, so the redirect never reads as a freeze. */}
+            <ol className="mt-10 flex items-center justify-center gap-2 whitespace-nowrap text-[10px] uppercase tracking-[0.12em] sm:gap-3 sm:text-[11px] sm:tracking-[0.14em]">
+              {STEPS.map((s, i) => (
+                <li key={s} className="flex items-center gap-2 sm:gap-3">
+                  {i > 0 && <span aria-hidden className="h-px w-3 bg-sand/20 sm:w-10" />}
+                  <span className={i === 0 ? "text-sand" : "text-mist/70"}>
+                    <span className="mr-1.5 font-mono">{i + 1}</span>
+                    {s}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <p className="eyebrow mt-10 font-mono text-mist/70">{handoff.code}</p>
           </motion.div>
         </motion.div>
       )}

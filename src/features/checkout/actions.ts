@@ -8,6 +8,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { getCustomer } from "@/features/account/auth";
 import { CATALOG_TAG } from "@/features/catalog/repo";
 import { HOLD_MINUTES, releaseExpiredHolds } from "@/features/orders/holds";
+import type { ProcessorId } from "@/features/payments/processors";
 import { startPayment } from "@/features/payments/start";
 import { newAccessToken, newOrderCode, orderCookie } from "@/features/orders/tokens";
 import { clientIpHash } from "@/lib/client-ip";
@@ -50,7 +51,7 @@ export type CheckoutInput = z.input<typeof Input>;
 export type Shortage = { sku: string; available: number };
 
 export type PlaceOrderResult =
-  | { ok: true; code: string; payUrl?: string }
+  | { ok: true; code: string; payUrl?: string; processor?: ProcessorId }
   | { ok: false; error: string; fields?: Record<string, string>; shortages?: Shortage[] };
 
 /** A reason to stop that the buyer can act on. Anything else is our fault. */
@@ -129,7 +130,7 @@ export async function placeOrder(raw: CheckoutInput): Promise<PlaceOrderResult> 
       // Straight on to payment. If the session can't open, the order page
       // offers the button again; the pieces stay held either way.
       const pay = await startPayment(id);
-      return { ok: true, code, payUrl: pay.ok ? pay.url : undefined };
+      return { ok: true, code, payUrl: pay.ok ? pay.url : undefined, processor: pay.ok ? pay.processor : undefined };
     } catch (e) {
       if (e instanceof CheckoutStop) return { ok: false, error: e.message, ...e.extra };
       // Two orders drew the same code: draw again.
