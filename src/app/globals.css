@@ -102,6 +102,25 @@
   button:not(:disabled), [role="button"] { cursor: pointer; }
 }
 
+/* A swipe rail that bleeds to the screen edges, snapping card by card. */
+@utility rail {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin-inline: calc(-1 * clamp(20px, 4.5vw, 64px));
+  padding-inline: clamp(20px, 4.5vw, 64px);
+  scroll-padding-inline: clamp(20px, 4.5vw, 64px);
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  & > * {
+    flex: none;
+    scroll-snap-align: start;
+  }
+}
+
 @utility container-page {
   width: 100%;
   max-width: 1520px;

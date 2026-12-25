@@ -88,13 +88,13 @@ async function ProductDetail({ params }: Pick<PageProps<"/products/[slug]">, "pa
       </div>
 
       {related.length > 0 && (
-        <section className="container-page py-24 lg:py-32">
-          <Reveal className="mb-10 flex items-end justify-between">
+        <section className="container-page py-16 lg:py-32">
+          <Reveal className="mb-6 flex sm:mb-10 items-end justify-between">
             <h2 className="display text-[clamp(40px,5vw,72px)]">You may also like</h2>
           </Reveal>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-6 sm:gap-y-14 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-10 max-sm:rail sm:gap-x-6 sm:gap-y-14 lg:grid-cols-3">
             {related.map((p, i) => (
-              <Reveal key={p.slug} delay={i * 0.06}>
+              <Reveal key={p.slug} delay={i * 0.06} className="max-sm:w-[44%]">
                 <ProductCard product={p} showNew={catalog.some((c) => !c.isNew)} />
               </Reveal>
             ))}

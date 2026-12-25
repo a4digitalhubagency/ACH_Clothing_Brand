@@ -51,8 +51,8 @@ export default async function HomePage() {
       {products.length === 0 && <StockingUp id="stocking-title" />}
 
       {newTiles.length === 2 && (
-        <section id="new-in" aria-labelledby="new-title" className="scroll-mt-[72px] bg-sand pt-24 lg:pt-32">
-          <SectionHead id="new-title" kicker="New in" title="Just landed" className="mb-14" />
+        <section id="new-in" aria-labelledby="new-title" className="scroll-mt-[72px] bg-sand pt-16 lg:pt-32">
+          <SectionHead id="new-title" kicker="New in" title="Just landed" className="mb-10 lg:mb-14" />
           <TilePair tiles={newTiles as [Tile, Tile]} />
         </section>
       )}
@@ -62,8 +62,8 @@ export default async function HomePage() {
       {featured && <TechDrawing product={featured} />}
 
       {categoryTiles.length === 2 && (
-        <section aria-labelledby="cat-title" className="border-t border-ink/10 bg-sand pt-24 lg:pt-32">
-          <SectionHead id="cat-title" kicker="Shop by" title={stocked.length > 1 ? "Category" : "Department"} className="mb-14" />
+        <section aria-labelledby="cat-title" className="border-t border-ink/10 bg-sand pt-16 lg:pt-32">
+          <SectionHead id="cat-title" kicker="Shop by" title={stocked.length > 1 ? "Category" : "Department"} className="mb-10 lg:mb-14" />
           <TilePair tiles={categoryTiles as [Tile, Tile]} />
         </section>
       )}

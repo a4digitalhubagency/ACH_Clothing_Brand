@@ -8,29 +8,26 @@ const SERVICES = [
   { title: "Client services", body: "Questions about an order or a piece? Write to us.", link: { href: "/contact", label: "Contact us" } },
 ];
 
-/** Practical promises before the footer: tappable rows on a phone, a quiet row of four from sm up. */
+/** Practical promises before the footer: a swipe rail of cards on a phone, a quiet row of four from sm up. */
 export function Services() {
   return (
     <section aria-label="Services" className="border-t border-ink/10 bg-sand">
-      <div className="container-page grid py-10 sm:grid-cols-2 sm:gap-12 sm:py-20 lg:grid-cols-4 lg:gap-10 lg:py-24">
+      <div className="container-page py-8 sm:py-20 lg:py-24">
+        <div className="sm:grid sm:grid-cols-2 sm:gap-12 lg:grid-cols-4 lg:gap-10 max-sm:rail">
         {SERVICES.map((s) => (
           <Link
             key={s.title}
             href={s.link.href}
-            className="group flex items-center gap-4 border-b border-ink/10 py-5 last:border-b-0 sm:flex-col sm:gap-3 sm:border-b-0 sm:py-0 sm:text-center"
+            className="group flex w-[70%] flex-col gap-3 border border-ink/10 p-5 sm:w-auto sm:items-center sm:border-0 sm:p-0 sm:text-center"
           >
-            <div className="min-w-0 flex-1 sm:flex sm:flex-col sm:items-center sm:gap-3">
-              <h3 className="eyebrow text-[10.5px]">{s.title}</h3>
-              <p className="mt-1.5 text-[13.5px] leading-relaxed text-stone sm:mt-0 sm:max-w-[260px] sm:text-[14px]">{s.body}</p>
-            </div>
-            <span aria-hidden className="text-stone transition-transform group-hover:translate-x-0.5 sm:hidden">
-              →
-            </span>
-            <span className="hidden text-[13px] underline decoration-ink/30 underline-offset-4 transition-colors group-hover:decoration-ink sm:inline">
+            <h3 className="eyebrow text-[10.5px]">{s.title}</h3>
+            <p className="flex-1 text-[13.5px] leading-relaxed text-stone sm:max-w-[260px] sm:flex-none sm:text-[14px]">{s.body}</p>
+            <span className="text-[13px] underline decoration-ink/30 underline-offset-4 transition-colors group-hover:decoration-ink">
               {s.link.label}
             </span>
           </Link>
         ))}
+        </div>
       </div>
     </section>
   );

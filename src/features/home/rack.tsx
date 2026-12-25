@@ -68,13 +68,13 @@ export function Rack({ products }: { products: Product[] }) {
   });
 
   return (
-    <section aria-labelledby="rack-title" className="overflow-hidden bg-sand-2 py-24 lg:py-36">
+    <section aria-labelledby="rack-title" className="overflow-hidden bg-sand-2 py-16 lg:py-36">
       <SectionHead
         id="rack-title"
         kicker={`Most wanted · ${String(n).padStart(2, "0")} pieces`}
         title="Best sellers"
         link={{ href: "/shop", label: "Shop everything" }}
-        className="mb-14"
+        className="mb-10 lg:mb-14"
       />
 
       <motion.div
