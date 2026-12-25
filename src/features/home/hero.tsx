@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useRef } from "react";
 
 import { campaign } from "./campaign";
-import { EASE } from "@/lib/motion";
 
 
 /**
@@ -30,14 +29,7 @@ export function Hero() {
     <section ref={ref} aria-label="Campaign" className="relative isolate h-[100svh] min-h-[560px] overflow-hidden bg-ink text-sand">
       {/* Photograph */}
       <motion.div className="absolute inset-0 -z-10" style={reduce ? undefined : { y: imageY, scale: imageScale }}>
-        <motion.div
-          className="absolute inset-0"
-          initial={reduce ? false : { scale: 1.12, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 2.4, ease: EASE }}
-        >
-          {campaign.image ? <CampaignPicture /> : <PatinaField />}
-        </motion.div>
+        <div className="hero-settle absolute inset-0">{campaign.image ? <CampaignPicture /> : <PatinaField />}</div>
       </motion.div>
 
       {/* Legibility: a soft fall-off at the top for the header and at the foot for the copy */}
@@ -49,35 +41,23 @@ export function Hero() {
         style={reduce ? undefined : { y: copyY, opacity: copyOpacity }}
         className="container-page absolute inset-x-0 bottom-0 flex flex-col items-center pb-[max(56px,9vh)] text-center"
       >
-        <motion.p
-          className="eyebrow text-[10px] text-sand/80"
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.9, duration: 1, ease: EASE }}
-        >
+        <p className="hero-fade eyebrow text-[10px] text-sand/80" style={{ "--d": "0.3s" } as React.CSSProperties}>
           {campaign.eyebrow}
-        </motion.p>
+        </p>
         <h1 className="display mt-5 text-[clamp(48px,8vw,132px)] leading-[0.92]">
           {words.map((w, i) => (
             <span key={i} className="inline-block overflow-hidden pb-[0.08em] align-bottom">
-              <motion.span
-                className="inline-block"
-                initial={reduce ? false : { y: "105%" }}
-                animate={{ y: "0%" }}
-                transition={{ delay: 1 + i * 0.08, duration: 1.1, ease: EASE }}
-              >
+              <span className="hero-rise inline-block" style={{ "--d": `${0.4 + i * 0.08}s` } as React.CSSProperties}>
                 {w}
                 {i < words.length - 1 && " "}
-              </motion.span>
+              </span>
             </span>
           ))}
         </h1>
-        <motion.nav
+        <nav
           aria-label="Campaign"
-          className="mt-8 flex flex-wrap items-center justify-center gap-x-10 gap-y-4"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.5, duration: 1 }}
+          className="hero-fade mt-8 flex flex-wrap items-center justify-center gap-x-10 gap-y-4"
+          style={{ "--d": "0.9s" } as React.CSSProperties}
         >
           {campaign.links.map((l) => (
             <Link
@@ -88,7 +68,7 @@ export function Hero() {
               {l.label}
             </Link>
           ))}
-        </motion.nav>
+        </nav>
       </motion.div>
     </section>
   );
